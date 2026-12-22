@@ -1,4 +1,4 @@
-import sys, os
+import sys, os, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import new_page, serve_repo, goto_tab
 
@@ -11,7 +11,7 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
       await db.collection('pm_projects').doc('p1').set({jobType:'project', docNo:'PJ1', name:'โครงการใกล้หมดสัญญา', customerId:'c1', customerName:'ลูกค้า ก',
         startDate:'2026-01-01', endDate:endSoon, createdBy:'admin1', items:[], warrantyMonths:1});
       await db.collection('pm_users').doc('u2').set({email:'u2@a.com', name:'User Two', status:'pending'});
-    }""", ["2026-10-05"])   # within 30 days of "today" in the app's own alert window logic across the test range used elsewhere in this suite
+    }""", [(datetime.date.today() + datetime.timedelta(days=20)).isoformat()])   # always inside the app's 30-day alert window
     page.wait_for_timeout(500)
 
     # ---- dashboard / travel are standalone top-level buttons; actionplan / users live inside a group only ----
