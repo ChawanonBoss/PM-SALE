@@ -203,6 +203,50 @@ service cloud.firestore {
       }
     }
 
+    // One report form per customer; the document id is the secret key in the QR/link. `get` is public so the form can show the locked customer name to
+    // whoever holds the link, listing is not, so keys can't be discovered. Keep internal data out of these documents. The name can never change.
+    match /pm_caseForms/{id} {
+      allow get: if true;
+      allow list: if pmIsApproved();
+      allow create: if pmIsApproved() && pmCaseId(id)
+        && request.resource.data.keys().hasOnly(['customerName','open','createdAt'])
+        && pmFormText(request.resource.data, 'customerName', 1, 200)
+        && request.resource.data.open == true && pmCaseText(request.resource.data, 'createdAt', 40);
+      allow update: if pmIsAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open']) && request.resource.data.open is bool;
+      allow delete: if pmIsAdmin();
+    }
+
+    // Problem reports from customers (report.html, no sign-in): the ONE thing the public may write. A submission needs the key of an open
+    // pm_caseForms document and that form's own customer name, exact fields with size limits and the server's time; the sender can't read, change or delete it.
+    // Approved users read them and may settle a waiting one exactly once (accepted into a case / rejected), without altering what the customer wrote.
+    function pmFormText(d, key, min, max) {
+      return d[key] is string && d[key].size() >= min && d[key].size() <= max;
+    }
+    match /pm_caseRequests/{id} {
+      allow read: if pmIsApproved();
+      allow create: if pmCaseId(id)
+        && request.resource.data.keys().hasOnly(['k','ref','status','at','waitingAt','name','customerName','contactName','phone','detail','equip'])
+        && request.resource.data.keys().hasAll(['k','ref','status','at','waitingAt','name','customerName','contactName','phone','detail','equip'])
+        && request.resource.data.status == 'new' && request.resource.data.at == request.time && request.resource.data.waitingAt == request.time
+        && request.resource.data.ref is string && request.resource.data.ref.matches('^[A-Z2-9]{4}-[A-Z2-9]{2}$')
+        && pmFormText(request.resource.data, 'name', 1, 200) && pmFormText(request.resource.data, 'customerName', 1, 200)
+        && pmFormText(request.resource.data, 'contactName', 1, 100) && pmFormText(request.resource.data, 'phone', 1, 40)
+        && pmFormText(request.resource.data, 'detail', 1, 3000) && pmFormText(request.resource.data, 'equip', 0, 200)
+        && request.resource.data.k is string && request.resource.data.k.matches('^[A-Za-z0-9]{20}$')
+        && get(/databases/$(database)/documents/pm_caseForms/$(request.resource.data.k)).data.open == true
+        && get(/databases/$(database)/documents/pm_caseForms/$(request.resource.data.k)).data.customerName == request.resource.data.customerName;
+      allow update: if pmIsApproved() && resource.data.status == 'new'
+        && (request.resource.data.status == 'rejected'
+            // accepted only together with a real case of the caller's own; getAfter() because both are written in one transaction
+            || (request.resource.data.status == 'accepted' && request.resource.data.caseId is string && pmCaseId(request.resource.data.caseId)
+                && getAfter(/databases/$(database)/documents/pm_cases/$(request.resource.data.caseId)).data.createdBy == request.auth.uid))
+        && !('waitingAt' in request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','waitingAt','handledBy','handledByName','handledAt','caseId'])
+        && request.resource.data.handledBy == request.auth.uid
+        && pmCaseText(request.resource.data, 'handledByName', 200) && pmCaseText(request.resource.data, 'handledAt', 40) && pmCaseText(request.resource.data, 'caseId', 40);
+      allow delete: if pmIsAdmin();
+    }
+
     // App settings an admin maintains and everyone reads: `caseHolidays` (days that are not working days for the case SLA) and `team` (user id +
     // display name only, so a non-admin can pick an assignee without being able to list pm_users).
     match /pm_settings/{id} {

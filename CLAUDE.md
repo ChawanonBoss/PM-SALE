@@ -899,7 +899,18 @@ A top-level page (`tab-cases`, own rail icon because its overdue badge must alwa
   page for the badge. The rules enforce the same shapes (SDK-style ids, real dates, string sizes). Names in the log are looked up by uid in the team list, not taken from the entry. Known gap: the rules
   check that dates are well formed, not that they are true, so a staff member calling Firestore directly could still backdate a case.
 - Because `team` hands out every user id, the `pm_users` `get` rule is limited to your own profile (or an admin).
-- **Next phases (agreed, not built)**: a one-time QR that opens a customer form (single use, expires in 24 hours, lands in a "รอตรวจสอบ" queue), then maybe Outlook e-mail intake.
+- **ฟอร์มแจ้งปัญหาของลูกค้า** (`report.html`, the only other page of the site and the only thing the public can write to): a permanent QR/link `report.html#k=<key>` per customer, with the
+  customer's name locked to it (user's decision, replacing the earlier one-time QR). The page has no sign-in and no Firebase SDK - REST only: `get` its form, `:commit` to `pm_caseRequests` - and carries its own copy of the project id and web API key: change it with `FIREBASE_CONFIG`.
+  - `pm_caseForms/<key>` `{customerName, open, createdAt}`: the document id is the key. `get` is public (the form shows the name), `list` is not, so nothing internal may ever be stored there. Any approved user creates
+    one, only an admin switches it off/on, nobody can rename it. Read when the "QR แจ้งปัญหา" window opens, not listened to. One open form per customer name (checked by the client only).
+  - `pm_caseRequests`: `k`, `ref` (code shown to the customer), `status` new|accepted|rejected, `at` (server time), `waitingAt` (same, removed when settled: the queue is `orderBy('waitingAt')`, so it needs no composite index and a sender can't jump it with a chosen id), `name`, `customerName`, `contactName`, `phone`, `detail`, `equip`, then `handledBy`/`handledByName`/
+    `handledAt`/`caseId`. The rule checks on every submission that the form is `open` and that `customerName` is the form's own; field names and sizes in `report.html` and the rule must change together.
+  - Waiting ones show in the "รอตรวจสอบ" panel (listener capped at 100, `cleanCaseRequests()` is the entry point) and count in `caseNavBadge`. "รับเป็นเคส" opens the normal form prefilled; `commitNewCase()` marks the
+    request accepted in the same transaction so it can't become two cases. Number and SLA start at acceptance. Rejected ones stay in Firestore, no screen shows them.
+  - The QR comes from `qrMatrix()` (own encoder, versions 1-6 level M, checked with an outside decoder); the downloaded PNG carries the customer's name.
+  - Known gap: rules cannot rate-limit, so somebody with the link can flood the queue and use up the daily Firestore quota. Remedy: an admin switches that customer's QR off and presses "ล้างเรื่องค้าง" (rejects everything waiting from it).
+    Rules also can't tell who made a QR (the document is public, so it must not carry a uid); only the client's audit entry does. No photo upload for the same reason.
+- **Next phase (not built)**: maybe Outlook e-mail intake.
 
 ## Printing
 Browser print -> "Save as PDF". `setPrintPage(css)` sets one `<style id="printPageStyle">` per print (portrait for the handover document, landscape for the Action Plan) and it is removed afterwards.

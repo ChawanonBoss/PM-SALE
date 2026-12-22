@@ -150,6 +150,13 @@
   .icon-btn:disabled, .icon-btn.delete-btn:disabled, .icon-btn.pdf-btn:disabled{ color:var(--ink-soft); background:var(--paper); box-shadow:none; opacity:.55; cursor:not-allowed; transform:none; }
   .icon-btn:disabled:hover{ color:var(--ink-soft); box-shadow:none; }
   .row-actions{ display:flex; gap:6px; justify-content:flex-end; }
+  .case-req-text{ max-width:360px; overflow-wrap:anywhere; }
+  .case-req-text .cell-sub{ white-space:pre-line; max-height:7.5em; overflow-y:auto; }
+  .case-qr-new{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px; }
+  .case-qr-new .field{ flex:1 1 260px; margin:0; }
+  .case-qr{ display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  .case-qr canvas{ width:210px; height:210px; border-radius:14px; image-rendering:pixelated; }
+  .case-qr > div{ flex:1 1 220px; display:flex; flex-direction:column; gap:10px; }
   .case-steps{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
   .case-steps .badge{ font-size:13px; padding:6px 14px; }
   .case-info-row{ display:grid; grid-template-columns:130px 1fr; gap:10px; padding:5px 0; font-size:13.5px; overflow-wrap:anywhere; }
@@ -1215,6 +1222,15 @@
       <!-- เคสบริการ -->
       <div id="tab-cases" class="tab-panel" style="display:none;">
         <div class="stat-grid" id="caseStats"></div>
+        <div class="panel" id="caseRequestPanel" style="display:none;">
+          <div class="panel-head"><h3>รอตรวจสอบ <span class="count-pill" id="caseRequestCount"></span></h3></div>
+          <p class="panel-note">เรื่องที่ลูกค้าส่งผ่านแบบฟอร์ม เมื่อกดรับเป็นเคสแล้ว SLA จึงเริ่มนับ</p>
+          <p class="panel-note" id="caseRequestFull" style="display:none; color:var(--danger);">แสดง 100 เรื่องแรก อาจมีเรื่องอื่นที่ยังไม่แสดง ถ้าเป็นเรื่องก่อกวน ให้ admin ปิด QR นั้นแล้วกดล้างเรื่องค้าง</p>
+          <div class="table-scroll"><table class="m-cards">
+            <thead><tr><th>ส่งเมื่อ</th><th>เรื่อง</th><th>ผู้แจ้ง</th><th>รหัสอ้างอิง</th><th></th></tr></thead>
+            <tbody id="caseRequestBody"></tbody>
+          </table></div>
+        </div>
         <div class="panel">
           <div class="panel-head">
             <h3>เคสทั้งหมด <span class="count-pill" id="casesCount"></span></h3>
@@ -1226,6 +1242,7 @@
               </select>
               <select id="casesMineFilter" class="filter-control" aria-label="เคสของใคร"><option value="all">เคสของทุกคน</option><option value="mine">เคสของฉัน</option></select>
               <button class="btn" id="casesCreateBtn" type="button">+ เปิดเคส</button>
+              <button class="btn outline" type="button" id="casesQrBtn">QR แจ้งปัญหา</button>
               <button class="btn outline" type="button" id="casesHolidayBtn" style="display:none;">วันหยุด</button>
               <button class="btn outline" type="button" id="casesExportBtn">ส่งออก Excel</button>
               <button class="btn outline" type="button" id="casesClearBtn">เคลียร์</button>
@@ -2005,6 +2022,28 @@
     </form>
   </div>
 </div>
+<div class="modal-overlay" id="caseFormModal" style="display:none;">
+  <div class="modal" style="max-width:620px;">
+    <h3 class="serif" style="font-size:19px; margin-bottom:6px;">QR แจ้งปัญหาของลูกค้า</h3>
+    <p class="cell-sub" style="margin-bottom:14px;">ลูกค้าแต่ละเจ้ามี QR ของตัวเอง ใช้ได้ตลอด ชื่อลูกค้าถูกล็อกไว้กับ QR</p>
+    <form id="caseFormCreate" class="case-qr-new">
+      <div class="field"><label for="caseFormCustomer">ชื่อบริษัท / หน่วยงาน * (เลือก หรือพิมพ์เอง)</label><input type="text" id="caseFormCustomer" list="caseFormCustomerList" maxlength="200" autocomplete="off" required><datalist id="caseFormCustomerList"></datalist></div>
+      <button class="btn" type="submit" id="caseFormCreateBtn">สร้าง QR</button>
+    </form>
+    <div id="caseFormShare" class="case-qr" style="display:none;">
+      <canvas id="caseFormQr" role="img" aria-label="QR แจ้งปัญหา"></canvas>
+      <div>
+        <b id="caseFormName"></b>
+        <p id="caseFormClosed" style="color:var(--danger);">QR นี้ปิดใช้งานอยู่ ลูกค้าจะส่งเรื่องไม่ได้</p>
+        <div class="field"><label for="caseFormLink">ลิงก์</label><input type="text" id="caseFormLink" readonly></div>
+        <button class="btn" type="button" id="caseFormCopyBtn">คัดลอกลิงก์</button>
+        <button class="btn outline" type="button" id="caseFormDownloadBtn">ดาวน์โหลด QR</button>
+      </div>
+    </div>
+    <div class="table-scroll" style="max-height:260px; overflow-y:auto;"><table style="min-width:0;"><thead><tr><th>ลูกค้า</th><th>สถานะ</th><th></th></tr></thead><tbody id="caseFormBody"></tbody></table></div>
+    <div class="modal-actions"><button class="btn outline" type="button" id="caseFormCloseBtn">ปิด</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="holidayModal" style="display:none;">
   <div class="modal" style="max-width:520px;">
     <h3 class="serif" style="font-size:19px; margin-bottom:6px;">วันหยุด</h3>
@@ -2101,13 +2140,13 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.29.1';
+const APP_VERSION = '1.30.0';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
   projects:'pm_projects', customers:'pm_customers', companies:'pm_companies',
   warehouse:'pm_warehouse', serviceWarehouse:'pm_serviceWarehouse', files:'pm_files', photos:'pm_photos', catalogs:'pm_catalogs', catalogChunks:'pm_catalogChunks', counters:'pm_counters', users:'pm_users', pending:'pm_pendingRoles', audit:'pm_auditLog', errors:'pm_errorLog', appointments:'pm_appointments',
-  travel:'pm_travelExpenses', cases:'pm_cases', settings:'pm_settings'
+  travel:'pm_travelExpenses', cases:'pm_cases', caseRequests:'pm_caseRequests', caseForms:'pm_caseForms', settings:'pm_settings'
 };
 const LOGIN_TS_KEY = 'pm-sale-login-ts';
 const SESSION_MAX_AGE_MS = 4 * 60 * 60 * 1000;
@@ -2185,7 +2224,7 @@ let currentTab = 'dashboard';
 let authMode = 'signin';
 let pendingSignupName = '';
 let justLoggedInViaForm = false;
-const data = { projects:[], customers:[], companies:[], warehouse:[], serviceWarehouse:[], catalogs:[], users:[], pending:[], audit:[], errors:[], appointments:[], travel:[], cases:[], caseHolidays:[], team:[] };
+const data = { projects:[], customers:[], companies:[], warehouse:[], serviceWarehouse:[], catalogs:[], users:[], pending:[], audit:[], errors:[], appointments:[], travel:[], cases:[], caseRequests:[], caseHolidays:[], team:[] };
 let unsubscribers = [];
 let loaded = {};
 let loadingWatchdog = null;   // see attachRealtimeListeners() - forces the "กำลังโหลดข้อมูล..." block to clear even if one collection's first snapshot never arrives
@@ -2369,6 +2408,13 @@ const I18N_EN = {
   'การรับประกัน':'Warranty', 'โครงการ / ซื้อขาย':'Project / sale', 'ออก':'Exit', 'โทรศัพท์':'Phone',
   'แจ้งหน้างาน':'On site', 'อื่น ๆ':'Other', 'ชื่อวันหยุด':'Holiday name', '+ เพิ่มวันหยุด':'+ Add holiday',
   'ยังไม่มีวันหยุด':'No holidays yet', 'วันที่ไม่นับเป็นวันทำการของเคสบริการ (ไม่ต้องกรอกเสาร์-อาทิตย์)':'Days that do not count as working days for service cases (weekends need not be entered)', 'เคสนี้ปิดแล้ว มีเฉพาะผู้ดูแลระบบที่เปิดอีกครั้งได้':'This case is closed. Only an admin can reopen it', 'ดูได้อย่างเดียว แก้ไขได้เฉพาะผู้เปิดเคส ผู้รับผิดชอบ และผู้ดูแลระบบ':'View only. The person who opened it, the assignee and admins can edit',
+  'รอตรวจสอบ':'Waiting for review', 'เรื่องที่ลูกค้าส่งผ่านแบบฟอร์ม เมื่อกดรับเป็นเคสแล้ว SLA จึงเริ่มนับ':'Sent by customers through the form. The SLA starts once accepted as a case.',
+  'ส่งเมื่อ':'Sent', 'ผู้แจ้ง':'Reported by', 'รหัสอ้างอิง':'Reference', 'รับเป็นเคส':'Accept as case', 'ไม่รับ':'Reject', 'แบบฟอร์มลูกค้า':'Customer form',
+  'QR แจ้งปัญหา':'Report QR', 'QR แจ้งปัญหาของลูกค้า':'Customer report QR codes', 'ลิงก์':'Link', 'คัดลอกลิงก์':'Copy link', 'ดาวน์โหลด QR':'Download QR', 'สร้าง QR':'Create QR', 'ดู QR':'Show QR',
+  'ลูกค้าแต่ละเจ้ามี QR ของตัวเอง ใช้ได้ตลอด ชื่อลูกค้าถูกล็อกไว้กับ QR':'Each customer has a permanent QR of their own, with the customer name locked to it',
+  'ชื่อบริษัท / หน่วยงาน * (เลือก หรือพิมพ์เอง)':'Company / organisation * (pick or type)', 'QR นี้ปิดใช้งานอยู่ ลูกค้าจะส่งเรื่องไม่ได้':'This QR is switched off, the customer cannot send anything',
+  'ล้างเรื่องค้าง':'Clear waiting', 'แสดง 100 เรื่องแรก อาจมีเรื่องอื่นที่ยังไม่แสดง ถ้าเป็นเรื่องก่อกวน ให้ admin ปิด QR นั้นแล้วกดล้างเรื่องค้าง':'Showing the first 100, there may be more. If this is junk, an admin should switch that QR off and clear its waiting reports.',
+  'ใช้งานอยู่':'Active', 'ปิดใช้งาน':'Switched off', 'ปิด QR':'Switch off', 'เปิด QR':'Switch on', 'ยังไม่มี QR':'No QR codes yet', 'โหลดรายการ QR ไม่สำเร็จ':'Could not load the QR codes',
   'โหลดความคืบหน้าไม่สำเร็จ':'Could not load progress', 'อุปกรณ์':'Equipment', 'กำลังโหลด...':'Loading...',
 };
 let currentLang = 'th';
@@ -3053,6 +3099,10 @@ function attachRealtimeListeners(){
     snap => { casesUnavailable = false; data.cases = cleanCases(mapDocs(snap)); onAnyUpdate(); },
     () => { casesUnavailable = true; data.cases = []; onAnyUpdate(); }));
   unsubscribers.push(db.collection(COL.settings).doc('caseHolidays').onSnapshot(d => { data.caseHolidays = (d.exists && d.data().days) || []; onAnyUpdate(); }, () => {}));
+  // customers' submissions still waiting, oldest first; capped, so a flood of junk can't make every staff browser download all of it. `waitingAt` exists only
+  // until a submission is settled, which makes this a one-field query (no composite index) in the server's order, not in one the sender could choose by id
+  unsubscribers.push(db.collection(COL.caseRequests).orderBy('waitingAt').limit(CASE_REQUEST_LIMIT).onSnapshot(
+    snap => { data.caseRequests = cleanCaseRequests(mapDocs(snap)); onAnyUpdate(); }, () => { data.caseRequests = []; onAnyUpdate(); }));
   unsubscribers.push(db.collection(COL.settings).doc('team').onSnapshot(d => { data.team = (d.exists && d.data().members) || []; loaded.team = true; onAnyUpdate(); }, () => {}));
   // Admin reads the whole collection (needed for the "ผู้ใช้งาน" management page); a non-admin only ever needs their
   // OWN profile doc (their self-view of "ผู้ใช้งาน", userFullNameTH() for the sidebar/ค่าเดินทาง claim header), so
@@ -3238,7 +3288,7 @@ function updateNavBadge(){
   setNavBadge('group2NavBadge', navAlertCache.equipment, false);
   setNavBadge('settingsNavBadge', navAlertCache.users, false);
   const ca = caseAlerts();
-  setNavBadge('caseNavBadge', ca.soon + ca.late, ca.late > 0);
+  setNavBadge('caseNavBadge', ca.soon + ca.late + data.caseRequests.length, ca.late > 0);
   setNavBadge('calNavBadge', ca.soon + ca.late, ca.late > 0);   // the calendar shows the same cases, see caseCalendarEvents()
   if ($('navGroupPopover').style.display !== 'none') renderGroupPopover($('navGroupPopover').dataset.openGroup);   // keep an already-open flyout's numbers live too
 }
@@ -6710,7 +6760,8 @@ const CASE_SLA_DAYS = 7;
 const CASE_SOON_DAYS = 2;   // flagged orange when this many working days (or fewer) are left
 const CASE_MAX_PHOTOS = 4;  // per progress note
 const CASE_STATUS = { new:['รับเรื่อง','pending'], doing:['กำลังดำเนินการ','doing'], closed:['ปิดเคส','ended'] };
-const CASE_CHANNELS = ['โทรศัพท์', 'LINE', 'อีเมล', 'แจ้งหน้างาน', 'อื่น ๆ'];
+const CASE_CHANNELS = ['โทรศัพท์', 'LINE', 'อีเมล', 'แจ้งหน้างาน', 'แบบฟอร์มลูกค้า', 'อื่น ๆ'];
+const CASE_REQUEST_LIMIT = 100;
 let casesUnavailable = false;
 const tl = (th, en) => currentLang === 'en' ? en : th;   // composite strings can't go through the I18N_EN overlay (see "Language" in CLAUDE.md)
 
@@ -6811,6 +6862,7 @@ function renderCases(){
     .sort((a, b) => (a.c.status === 'closed') - (b.c.status === 'closed')
       || (a.c.status === 'closed' ? (b.c.closedAt || '').localeCompare(a.c.closedAt || '') : a.sla.due.localeCompare(b.sla.due))
       || (a.c.docNo || '').localeCompare(b.c.docNo || ''));
+  renderCaseRequests();
   $('casesCount').textContent = rows.length;
   lastList.cases = rows.map(r => r.c);
   $('casesHolidayBtn').style.display = currentUserRole === 'admin' ? '' : 'none';
@@ -6846,6 +6898,7 @@ $('caseStats').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key
 /* ---- open / edit form ---- */
 let editingCaseId = null;
 let caseWarrantyExpiry = '';
+let acceptingRequest = null;   // the customer submission this new case comes from
 const caseCustomerMatch = () => { const v = $('caseCustomer').value.trim().toLowerCase(); return v ? getVisibleCustomers().find(c => (c.name || '').trim().toLowerCase() === v) : null; };
 const caseProjectLabel = p => [p.docNo, p.name].filter(Boolean).join(' ');
 function fillCaseProjects(selected){
@@ -6871,18 +6924,23 @@ function fillCaseEquip(selected){
   $('caseWarranty').innerHTML = caseWarrantyHtml(caseWarrantyExpiry);
 }
 function caseWarrantyHtml(expiry){ return warrantyBadge(warrantyStatus(expiry, expiry ? 1 : 0)) + (expiry ? ` <span class="cell-sub">${tl('ถึง', 'until')} ${fmtDate(expiry)}</span>` : ''); }
-function openCaseForm(id){
+function openCaseForm(id, req){
   const c = id ? data.cases.find(x => x.id === id) : null;
   if (id && (!c || !canEditCase(c))) return;
   editingCaseId = c ? c.id : null;
+  acceptingRequest = req || null;
   $('caseModalTitle').textContent = c ? 'แก้ไขเคส' : 'เปิดเคสใหม่';
   $('caseName').value = c ? c.name || '' : '';
   $('caseCustomer').value = c ? c.customerName || '' : '';
   $('caseContact').value = c ? c.contact || '' : '';
   $('caseDetail').value = c ? c.detail || '' : '';
+  if (req){
+    $('caseName').value = req.name || ''; $('caseCustomer').value = req.customerName || ''; $('caseContact').value = [req.contactName, req.phone].filter(Boolean).join(' ');
+    $('caseDetail').value = [req.detail, req.equip && 'อุปกรณ์ / Serial: ' + req.equip, 'รหัสอ้างอิงลูกค้า: ' + (req.ref || '-')].filter(Boolean).join('\n');
+  }
   $('caseCustomerList').innerHTML = getVisibleCustomers().slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(x => `<option value="${escapeHtml(x.name || '')}"></option>`).join('');
   $('caseChannel').innerHTML = CASE_CHANNELS.map(v => `<option value="${v}">${v}</option>`).join('');
-  $('caseChannel').value = c && CASE_CHANNELS.includes(c.channel) ? c.channel : CASE_CHANNELS[0];
+  $('caseChannel').value = c && CASE_CHANNELS.includes(c.channel) ? c.channel : req ? 'แบบฟอร์มลูกค้า' : CASE_CHANNELS[0];
   const team = caseTeam();
   if (c && c.assigneeUid && !team.some(m => m.id === c.assigneeUid)) team.push({ id: c.assigneeUid, name: c.assigneeName || '-' });
   $('caseAssignee').innerHTML = team.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
@@ -6906,7 +6964,8 @@ $('caseProject').addEventListener('change', () => {
   fillCaseEquip('');
 });
 // Same shape as commitProject(): the number comes from pm_counters in a transaction, or "highest visible + 1" if that rule isn't published.
-async function commitNewCase(ref, doc){
+// With `req` the customer's submission is marked accepted in the same transaction, so two people can't both turn it into a case.
+async function commitNewCase(ref, doc, req){
   const key = 'CS' + ymdCompact(new Date());
   const localMax = data.cases.reduce((m, c) => {
     const n = (c.docNo || '').startsWith(key + '-') ? parseInt(c.docNo.slice(key.length + 1), 10) || 0 : 0;
@@ -6915,10 +6974,13 @@ async function commitNewCase(ref, doc){
   const run = useCounter => db.runTransaction(async tx => {
     const cref = db.collection(COL.counters).doc(key);
     const snap = useCounter ? await tx.get(cref) : null;
+    const rref = req ? db.collection(COL.caseRequests).doc(req.id) : null, rsnap = req ? await tx.get(rref) : null;
+    if (req && (!rsnap.exists || rsnap.data().status !== 'new')) throw caseRequestTaken();
     const n = Math.max(localMax, snap && snap.exists ? Number(snap.data().n) || 0 : 0) + 1;
     const docNo = `${key}-${fmtDocSeq(n)}`;
     if (useCounter) tx.set(cref, { n });
     tx.set(ref, { ...doc, docNo });
+    if (req) tx.update(rref, caseRequestPatch('accepted', { caseId: ref.id }));
     return docNo;
   });
   try{ return await run(true); }
@@ -6949,14 +7011,14 @@ $('caseForm').addEventListener('submit', async e => {
       logAudit('แก้ไขเคสบริการ', cur.docNo || doc.name, doc.name);
       toast('บันทึกเคสแล้ว');
     } else {
-      const docNo = await commitNewCase(db.collection(COL.cases).doc(), { ...doc, status:'new', openDate: todayStr(), createdBy: currentUserUid, createdByName: myDisplayName(), createdAt: now, updatedAt: now });
+      const docNo = await commitNewCase(db.collection(COL.cases).doc(), { ...doc, status:'new', openDate: todayStr(), createdBy: currentUserUid, createdByName: myDisplayName(), createdAt: now, updatedAt: now }, acceptingRequest);
       logAudit('เปิดเคสบริการ', docNo, `${doc.name} · ลูกค้า ${doc.customerName} · ผู้รับผิดชอบ ${doc.assigneeName}`);
       toast('เปิดเคสแล้ว · ' + docNo);
     }
     setSync('ok');
     closeModal('caseModal');
     if (cur && $('caseViewModal').style.display === 'flex') loadCaseLog(cur.id);
-  }catch(err){ setSync('error'); toast(caseSaveError(err)); }
+  }catch(err){ if (err && err.code === 'request-taken') closeModal('caseModal'); caseRequestError(err); }
   $('caseSaveBtn').disabled = false;
 });
 
@@ -7140,6 +7202,231 @@ $('holidayBody').addEventListener('click', async e => {
   if (await saveCaseHolidays(data.caseHolidays.filter(h => h.date !== b.dataset.holiday))) logAudit('ลบวันหยุด', fmtDate(b.dataset.holiday), '');
   else b.disabled = false;
 });
+/* ====== ฟอร์มแจ้งปัญหาของลูกค้า: the public report.html behind a permanent QR / link per customer ======
+   A customer's submission lands in pm_caseRequests and waits in the "รอตรวจสอบ" panel; only when somebody accepts it does it become a case (number, SLA).
+   The link carries a secret key naming a pm_caseForms document; firestore.rules checks on every submission that it is open and that the customer name is the one
+   locked to it, so an admin can switch off one customer's QR without touching the others. See CLAUDE.md. */
+// Written by strangers: keep only strings, drop anything with an unsafe id. Everything is still escaped where it is shown.
+function cleanCaseRequests(list){
+  return list.filter(r => isSafeId(r.id) && r.status === 'new').map(r => {
+    const o = {};
+    Object.entries(r).forEach(([k, v]) => { if (typeof v === 'string') o[k] = v; });
+    if (r.at && typeof r.at.toDate === 'function') o.at = r.at.toDate().toISOString();
+    return o;
+  }).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+}
+function renderCaseRequests(){
+  const rows = data.caseRequests;
+  $('caseRequestPanel').style.display = rows.length ? '' : 'none';
+  $('caseRequestCount').textContent = rows.length >= CASE_REQUEST_LIMIT ? CASE_REQUEST_LIMIT + '+' : rows.length;
+  $('caseRequestFull').style.display = rows.length >= CASE_REQUEST_LIMIT ? '' : 'none';
+  $('caseRequestBody').innerHTML = rows.map(r => `
+    <tr>
+      <td style="white-space:nowrap;">${caseWhen(r.at)}</td>
+      <td class="case-req-text"><b>${escapeHtml(r.name || '-')}</b><div class="cell-sub">${escapeHtml(r.detail || '')}</div>${r.equip ? `<div class="cell-sub">${tl('อุปกรณ์', 'Equipment')}: ${escapeHtml(r.equip)}</div>` : ''}</td>
+      <td class="case-req-text">${escapeHtml(r.customerName || '-')}<div class="cell-sub">${escapeHtml([r.contactName, r.phone].filter(Boolean).join(' '))}</div></td>
+      <td><span class="docno">${escapeHtml(r.ref || '-')}</span></td>
+      <td><div class="row-actions"><button class="btn" type="button" data-req-accept="${r.id}">รับเป็นเคส</button><button class="btn outline" type="button" data-req-reject="${r.id}">ไม่รับ</button></div></td>
+    </tr>`).join('');
+}
+$('caseRequestBody').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const r = data.caseRequests.find(x => x.id === (b.dataset.reqAccept || b.dataset.reqReject));
+  if (!r) return;
+  if (b.dataset.reqAccept) openCaseForm(null, r);
+  else confirmAction(`ไม่รับเรื่อง "${r.name || '-'}" ใช่หรือไม่? เรื่องนี้จะหายไปจากรายการ`, () => rejectCaseRequest(r), 'ไม่รับเรื่อง');
+});
+const caseRequestTaken = () => Object.assign(new Error('taken'), { code: 'request-taken' });
+const caseRequestPatch = (status, more) => ({ status, handledBy: currentUserUid, handledByName: myDisplayName(), handledAt: new Date().toISOString(), waitingAt: firebase.firestore.FieldValue.delete(), ...more });
+async function rejectCaseRequest(r){
+  setSync('saving');
+  try{
+    await db.runTransaction(async tx => {
+      const ref = db.collection(COL.caseRequests).doc(r.id), s = await tx.get(ref);
+      if (!s.exists || s.data().status !== 'new') throw caseRequestTaken();
+      tx.update(ref, caseRequestPatch('rejected'));
+    });
+    logAudit('ไม่รับเรื่องจากลูกค้า', r.ref || '-', `${r.name || ''} · ${r.customerName || ''}`);
+    setSync('ok'); toast('ไม่รับเรื่องแล้ว');
+  }catch(err){ caseRequestError(err); }
+}
+function caseRequestError(err){
+  if (err && err.code === 'request-taken'){ setSync('ok'); toast('เรื่องนี้มีคนจัดการไปแล้ว'); }
+  else { setSync('error'); toast(caseSaveError(err)); }
+}
+
+/* ---- QR code: byte mode, error correction M, versions 1-6 (up to 106 bytes, the link is about 75). ISO/IEC 18004; no library so nothing else is loaded ---- */
+function qrMatrix(text){
+  const bytes = [...new TextEncoder().encode(text)];
+  const SPEC = [[10, 1, 16], [16, 1, 28], [26, 1, 44], [18, 2, 32], [24, 2, 43], [16, 4, 27]];   // per version: EC words per block, blocks, data words per block
+  const v = SPEC.findIndex(([, b, d]) => bytes.length + 2 <= b * d) + 1;
+  if (!v) throw new Error('QR: text too long');
+  const [ecLen, blocks, dLen] = SPEC[v - 1], size = 17 + 4 * v;
+  // data words: mode 0100, 8-bit length, the bytes, terminator, then EC/11 padding
+  let bits = '0100' + bytes.length.toString(2).padStart(8, '0') + bytes.map(b => b.toString(2).padStart(8, '0')).join('') + '0000';
+  const words = bits.match(/.{8}/g).map(b => parseInt(b, 2));
+  for (let pad = 0xEC; words.length < blocks * dLen; pad ^= 0xEC ^ 0x11) words.push(pad);
+  // Reed-Solomon over GF(256), polynomial 0x11D
+  const exp = [], log = [];
+  for (let i = 0, x = 1; i < 255; i++){ exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; }
+  const mul = (a, b) => a && b ? exp[(log[a] + log[b]) % 255] : 0;
+  let gen = [1];
+  for (let i = 0; i < ecLen; i++){ const g = [...gen, 0]; gen.forEach((c, j) => { g[j + 1] ^= mul(c, exp[i]); }); gen = g; }
+  const dataBlocks = Array.from({ length: blocks }, (_, i) => words.slice(i * dLen, (i + 1) * dLen));
+  const ecBlocks = dataBlocks.map(d => {
+    const r = [...d, ...Array(ecLen).fill(0)];
+    for (let i = 0; i < d.length; i++){ const c = r[i]; if (c) gen.forEach((g, j) => { r[i + j] ^= mul(g, c); }); }
+    return r.slice(d.length);
+  });
+  const stream = [];
+  for (let i = 0; i < dLen; i++) dataBlocks.forEach(b => stream.push(b[i]));
+  for (let i = 0; i < ecLen; i++) ecBlocks.forEach(b => stream.push(b[i]));
+  bits = stream.map(w => w.toString(2).padStart(8, '0')).join('');
+  // fixed patterns; `fixed` marks the modules data must not use
+  const m = Array.from({ length: size }, () => Array(size).fill(0)), fixed = Array.from({ length: size }, () => Array(size).fill(false));
+  const set = (r, c, on) => { if (r >= 0 && c >= 0 && r < size && c < size){ m[r][c] = on ? 1 : 0; fixed[r][c] = true; } };
+  for (let i = 0; i < size; i++){ set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  [[3, 3], [3, size - 4], [size - 4, 3]].forEach(([y, x]) => { for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++){ const d = Math.max(Math.abs(a), Math.abs(b)); set(y + a, x + b, d !== 2 && d !== 4); } });
+  if (v > 1) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) set(size - 7 + a, size - 7 + b, Math.max(Math.abs(a), Math.abs(b)) !== 1);
+  const format = (grid, mask) => {   // level M = 00
+    let rem = mask;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+    const f = ((mask << 10) | rem) ^ 0x5412, bit = i => (f >> i) & 1;
+    for (let i = 0; i < 15; i++){
+      grid[i < 6 ? i : i < 8 ? i + 1 : size - 15 + i][8] = bit(i);
+      grid[8][i < 8 ? size - 1 - i : i === 8 ? 7 : 14 - i] = bit(i);
+    }
+    grid[size - 8][8] = 1;
+  };
+  for (let i = 0; i < 9; i++){ fixed[i][8] = fixed[8][i] = true; if (i < 8) fixed[size - 1 - i][8] = fixed[8][size - 1 - i] = true; }
+  let n = 0;
+  for (let right = size - 1; right > 0; right -= 2){
+    if (right === 6) right = 5;
+    for (let i = 0; i < size; i++) for (let j = 0; j < 2; j++){
+      const c = right - j, r = ((right + 1) & 2) === 0 ? size - 1 - i : i;
+      if (!fixed[r][c]) m[r][c] = Number(bits[n++] || 0);
+    }
+  }
+  const MASKS = [(r, c) => (r + c) % 2, r => r % 2, (r, c) => c % 3, (r, c) => (r + c) % 3, (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2,
+    (r, c) => r * c % 2 + r * c % 3, (r, c) => (r * c % 2 + r * c % 3) % 2, (r, c) => ((r + c) % 2 + r * c % 3) % 2];
+  const penalty = g => {
+    let p = 0, dark = 0;
+    [g, g.map((_, i) => g.map(r => r[i]))].forEach(d => d.forEach(row => {
+      const s = row.join('');
+      (s.match(/0{5,}|1{5,}/g) || []).forEach(x => { p += x.length - 2; });
+      for (let i = 0; i + 11 <= size; i++){ const t = s.slice(i, i + 11); if (t === '10111010000' || t === '00001011101') p += 40; }
+    }));
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++){ dark += g[r][c]; if (r && c && g[r][c] === g[r - 1][c] && g[r][c] === g[r][c - 1] && g[r][c] === g[r - 1][c - 1]) p += 3; }
+    return p + Math.floor(Math.abs(dark * 20 / (size * size) - 10)) * 10;
+  };
+  return MASKS.map((fn, k) => { const g = m.map((row, r) => row.map((x, c) => fixed[r][c] ? x : x ^ (fn(r, c) === 0 ? 1 : 0))); format(g, k); return [penalty(g), g]; }).sort((a, b) => a[0] - b[0])[0][1];
+}
+function drawQr(canvas, text, px){   // px per module; always black on white with the 4-module quiet zone, whatever the theme
+  const q = qrMatrix(text), ctx = canvas.getContext('2d');
+  canvas.width = canvas.height = (q.length + 8) * px;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#000';
+  q.forEach((row, r) => row.forEach((on, c) => { if (on) ctx.fillRect((c + 4) * px, (r + 4) * px, px, px); }));
+}
+
+/* ---- "QR แจ้งปัญหา" window: one form per customer. pm_caseForms/<key> { customerName, open, createdAt }; the document id IS the secret key in the link.
+   Read only when the window opens (no listener). The document is public to whoever holds the link, so nothing internal may be added to it. ---- */
+let caseForms = [];
+let caseFormShown = '';   // key of the QR on display
+const caseFormLink = key => new URL('report.html', location.href.split(/[?#]/)[0]).href + '#k=' + key;
+const newCaseFormKey = () => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; return Array.from(crypto.getRandomValues(new Uint32Array(20)), v => A[v % 62]).join(''); };
+async function loadCaseForms(){
+  try{
+    const s = await db.collection(COL.caseForms).get();
+    caseForms = s.docs.map(d => ({ id: d.id, customerName: String(d.data().customerName || '-'), open: d.data().open === true })).filter(f => isSafeId(f.id)).sort((a, b) => a.customerName.localeCompare(b.customerName));
+    renderCaseForms();
+  }catch(err){ $('caseFormBody').innerHTML = `<tr><td colspan="3" class="empty-row">โหลดรายการ QR ไม่สำเร็จ</td></tr>`; toast(caseSaveError(err)); }
+}
+function renderCaseForms(){
+  $('caseFormBody').innerHTML = caseForms.map(f => `<tr>
+      <td style="overflow-wrap:anywhere;">${escapeHtml(f.customerName)}</td>
+      <td><span class="badge ${f.open ? 'ok' : 'ended'}">${f.open ? 'ใช้งานอยู่' : 'ปิดใช้งาน'}</span></td>
+      <td><div class="row-actions"><button class="icon-btn" type="button" data-form-show="${f.id}">ดู QR</button>${currentUserRole === 'admin' ? `<button class="icon-btn" type="button" data-form-toggle="${f.id}">${f.open ? 'ปิด QR' : 'เปิด QR'}</button><button class="icon-btn delete-btn" type="button" data-form-clear="${f.id}">ล้างเรื่องค้าง</button>` : ''}</div></td>
+    </tr>`).join('') || `<tr><td colspan="3" class="empty-row">ยังไม่มี QR</td></tr>`;
+  const f = caseForms.find(x => x.id === caseFormShown);
+  $('caseFormShare').style.display = f ? '' : 'none';
+  if (!f) return;
+  $('caseFormName').textContent = f.customerName;
+  $('caseFormClosed').style.display = f.open ? 'none' : '';
+  $('caseFormLink').value = caseFormLink(f.id);
+  drawQr($('caseFormQr'), caseFormLink(f.id), 6);
+}
+function showCaseForm(key){ caseFormShown = key; renderCaseForms(); document.querySelector('#caseFormModal .modal').scrollTop = 0; }
+$('casesQrBtn').addEventListener('click', () => {
+  caseForms = []; caseFormShown = ''; $('caseFormCustomer').value = ''; $('caseFormShare').style.display = 'none';
+  $('caseFormCustomerList').innerHTML = getVisibleCustomers().slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(x => `<option value="${escapeHtml(x.name || '')}"></option>`).join('');
+  $('caseFormBody').innerHTML = `<tr><td colspan="3" class="empty-row">กำลังโหลด...</td></tr>`;
+  openModal('caseFormModal'); loadCaseForms();
+});
+$('caseFormCloseBtn').addEventListener('click', () => closeModal('caseFormModal'));
+$('caseFormCreate').addEventListener('submit', async e => {
+  e.preventDefault();
+  const customerName = $('caseFormCustomer').value.trim();
+  if (!customerName){ toast('กรุณากรอกชื่อบริษัท'); return; }
+  $('caseFormCreateBtn').disabled = true;
+  await loadCaseForms();   // somebody else may have just made one
+  const same = caseForms.find(f => f.open && f.customerName.trim().toLowerCase() === customerName.toLowerCase());
+  if (same){ showCaseForm(same.id); toast('ลูกค้านี้มี QR อยู่แล้ว'); }
+  else {
+    setSync('saving');
+    try{
+      const key = newCaseFormKey();
+      await db.collection(COL.caseForms).doc(key).set({ customerName, open: true, createdAt: new Date().toISOString() });
+      logAudit('สร้าง QR แจ้งปัญหา', customerName, ''); setSync('ok');
+      $('caseFormCustomer').value = ''; await loadCaseForms(); showCaseForm(key); toast('สร้าง QR แล้ว');
+    }catch(err){ setSync('error'); toast(caseSaveError(err)); }
+  }
+  $('caseFormCreateBtn').disabled = false;
+});
+async function toggleCaseForm(f){
+  setSync('saving');
+  try{ await db.collection(COL.caseForms).doc(f.id).update({ open: !f.open }); logAudit(f.open ? 'ปิด QR แจ้งปัญหา' : 'เปิด QR แจ้งปัญหา', f.customerName, ''); setSync('ok'); await loadCaseForms(); }
+  catch(err){ setSync('error'); toast(caseSaveError(err)); }
+}
+// Admin's answer to junk: reject everything still waiting from one QR, without touching the other customers' submissions.
+async function clearCaseForm(f){
+  setSync('saving');
+  try{
+    const waiting = (await db.collection(COL.caseRequests).where('k', '==', f.id).get()).docs.filter(d => d.data().status === 'new');
+    for (let i = 0; i < waiting.length; i += 400){
+      const batch = db.batch();
+      waiting.slice(i, i + 400).forEach(d => batch.update(db.collection(COL.caseRequests).doc(d.id), caseRequestPatch('rejected')));
+      await batch.commit();
+    }
+    if (waiting.length) logAudit('ล้างเรื่องค้างจาก QR', f.customerName, `${waiting.length} เรื่อง`);
+    setSync('ok'); toast(waiting.length ? `ล้างแล้ว ${waiting.length} เรื่อง` : 'ไม่มีเรื่องค้างจาก QR นี้');
+  }catch(err){ setSync('error'); toast(caseSaveError(err)); }
+}
+$('caseFormBody').addEventListener('click', e => {
+  const b = e.target.closest('button'), f = b && caseForms.find(x => x.id === (b.dataset.formShow || b.dataset.formToggle || b.dataset.formClear));
+  if (!f) return;
+  if (b.dataset.formShow) showCaseForm(f.id);
+  else if (b.dataset.formClear) confirmAction(`ไม่รับเรื่องที่รอตรวจสอบทั้งหมดของ "${f.customerName}" ใช่หรือไม่? เรื่องเหล่านี้จะหายไปจากรายการ`, () => clearCaseForm(f), 'ล้างเรื่องค้าง');
+  else if (f.open) confirmAction(`ปิด QR ของ "${f.customerName}" ใช่หรือไม่? ลูกค้าจะส่งเรื่องผ่าน QR นี้ไม่ได้จนกว่าจะเปิดอีกครั้ง`, () => toggleCaseForm(f), 'ปิด QR');
+  else toggleCaseForm(f);
+});
+$('caseFormCopyBtn').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText($('caseFormLink').value); toast('คัดลอกลิงก์แล้ว'); }
+  catch(err){ $('caseFormLink').select(); toast('คัดลอกไม่ได้ กรุณากด Ctrl+C'); }
+});
+$('caseFormDownloadBtn').addEventListener('click', () => {   // print size, with the customer's name underneath so printed codes can't be mixed up
+  const f = caseForms.find(x => x.id === caseFormShown);
+  if (!f) return;
+  const qr = document.createElement('canvas'), out = document.createElement('canvas'), ctx = out.getContext('2d');
+  drawQr(qr, caseFormLink(f.id), 24);
+  out.width = qr.width; out.height = qr.height + 190;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, out.width, out.height); ctx.drawImage(qr, 0, 0);
+  ctx.fillStyle = '#000'; ctx.textAlign = 'center';
+  const line = (text, size, y) => { do ctx.font = `700 ${size}px Chillax, RSU, sans-serif`; while (ctx.measureText(text).width > out.width - 100 && (size -= 2) > 20); ctx.fillText(text, out.width / 2, y, out.width - 60); };
+  line('สแกนเพื่อแจ้งปัญหา', 58, qr.height); line(f.customerName, 50, qr.height + 90);
+  out.toBlob(b => triggerDownload(b, `QR-${f.customerName.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.png`), 'image/png');
+});
+
 function refreshCaseModals(){   // called on every live update
   if ($('caseViewModal').style.display === 'flex') renderCaseView();
   if ($('holidayModal').style.display === 'flex') renderCaseHolidays();
