@@ -57,14 +57,15 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
     print({k: (len(v) if isinstance(v, list) else v) for k, v in a.items()})
     # projects/equipment moved into group flyouts (see the sidebar-groups feature) - their old per-tab badge ids are gone, but the group button
     # they now live inside carries the same aggregate count
-    assert badge('group1NavBadge') == '1', "group1 (ซื้อขาย/โครงการ) icon: contracts ending soon"
-    assert badge('planNavBadge') == '2' and 'late' in page.get_attribute('#planNavBadge', 'class'), "plan icon: 1 soon + 1 overdue, red"
+    late = lambda: 'late' in page.get_attribute('#group1NavBadge', 'class')
+    assert badge('group1NavBadge') == '3' and late(), "group1 (ซื้อขาย/โครงการ) icon: 1 contract ending soon + plan steps (1 soon + 1 overdue), red"
+    assert page.evaluate("[navAlertCache.projects, navAlertCache.actionplan, navAlertCache.actionplanLate]") == [1, 2, True], "each flyout item keeps its own share"
     assert badge('group2NavBadge') == '1', "group2 (คลังและอุปกรณ์) icon: warranty ending soon"
     assert badge('dashNavBadge') == '4', "dashboard icon: total"
     page.evaluate("db.collection('pm_projects').doc('pA').update({plan:[{title:'ขั้นตอนใกล้ครบ', owner:'', start:'%s', end:'%s', done:false, subs:[]}]})" % (D(3), D(3))); page.wait_for_timeout(300)
-    assert badge('planNavBadge') == '1' and 'late' not in page.get_attribute('#planNavBadge', 'class'), "no overdue step -> orange"
+    assert badge('group1NavBadge') == '2' and not late(), "no overdue step -> orange"
     page.evaluate("db.collection('pm_projects').doc('pA').update({plan:[{title:'ขั้นตอนใกล้ครบ', owner:'', start:'%s', end:'%s', done:true, subs:[]}]})" % (D(3), D(3))); page.wait_for_timeout(300)
-    assert badge('planNavBadge') is None, "all ticked -> badge disappears"
+    assert badge('group1NavBadge') == '1', "all ticked -> only the contract is left"
     page.evaluate("db.collection('pm_projects').doc('pA').update({plan:[{title:'ขั้นตอนเลยกำหนด', owner:'', start:'%s', end:'%s', done:false, subs:[]}]})" % (D(-2), D(-2))); page.wait_for_timeout(300)
 
     # ---------------- document numbers ----------------
@@ -118,7 +119,7 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
     assert -1 < i_manual < i_photo < i_install, (i_manual, i_photo, i_install)
     page.click('.nav-item[data-tab="dashboard"]')
     assert f"PJ{YMD}-001" in page.inner_text('#dashCols')
-    page.click('.nav-item[data-tab="actionplan"]')
+    goto_tab(page, 'actionplan')
     assert 'PJ20260101-001' in page.inner_text('#planCards')
     page.click('.plan-card:has-text("โครงการ A")'); assert 'PJ20260101-001' in page.inner_text('#planMeta')
     page.evaluate("window.print = () => {}"); page.click('#planPrintBtn'); page.wait_for_timeout(200)

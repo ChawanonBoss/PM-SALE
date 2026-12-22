@@ -98,7 +98,8 @@
   .nav-icon{ width:20px; height:20px; flex-shrink:0; }
   .nav-tooltip{ position:fixed; transform:translateY(-50%) translateX(-4px); background:var(--ink); color:var(--paper); font-size:12px; font-weight:500; padding:6px 11px; border-radius:10px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s ease, transform .15s ease; z-index:400; box-shadow:0 8px 20px rgba(0,0,0,0.18); }
   .nav-item:hover .nav-tooltip{ opacity:1; transform:translateY(-50%) translateX(0); }
-  .nav-count-badge.late{ background:var(--danger); }
+  .nav-item[data-group]:hover .nav-tooltip{ opacity:0; }   /* hovering a group opens its flyout in the same spot, and the flyout already shows the group's name */
+  .nav-count-badge.late, .nav-group-count.late{ background:var(--danger) !important; }
   .nav-count-badge{ position:absolute; top:1px; right:1px; min-width:15px; height:15px; padding:0 3px; border-radius:100px; background:var(--sun); color:#fff; font-size:9px; font-weight:700; line-height:15px; text-align:center; border:2px solid var(--paper-dim); box-sizing:content-box; }
   .rail-menu-wrap{ position:relative; flex-shrink:0; }
   .rail-menu-popover{ position:absolute; left:calc(100% + 12px); bottom:0; background:var(--card); border:none; border-radius:20px; box-shadow:var(--shadow-ext-hover), 0 20px 40px rgba(0,0,0,0.12); padding:14px; width:220px; z-index:400; flex-direction:column; gap:10px; }
@@ -726,11 +727,6 @@
         <span class="nav-count-badge" id="group1NavBadge" style="display:none;"></span>
         <span class="nav-tooltip">ซื้อขาย/โครงการ</span>
       </button>
-      <button class="nav-item" data-tab="actionplan">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16"/><rect x="6" y="4" width="9" height="4" rx="1"/><rect x="10" y="10" width="11" height="4" rx="1"/><rect x="7" y="16" width="8" height="4" rx="1"/></svg>
-        <span class="nav-count-badge" id="planNavBadge" style="display:none;"></span>
-        <span class="nav-tooltip">แผนดำเนินการ</span>
-      </button>
       <button class="nav-item" data-group="group2">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
         <span class="nav-count-badge" id="group2NavBadge" style="display:none;"></span>
@@ -740,19 +736,13 @@
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         <span class="nav-tooltip">ลูกค้าและบริษัท</span>
       </button>
-      <!-- Personal for every approved user (own travel log / own profile), not admin-only - so unlike group3/settings above,
-           these two are permanent top-level buttons rather than living inside a group whose OWN button is admin-hidden. -->
       <button class="nav-item" data-tab="travel">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V9.5a2 2 0 0 1 .6-1.4l2.7-2.7A2 2 0 0 1 7.7 4.7h8.6a2 2 0 0 1 1.4.6l2.7 2.7A2 2 0 0 1 21 9.5V17"/><path d="M3 12h18"/><path d="M5 17h14"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
         <span class="nav-tooltip">ค่าเดินทาง</span>
       </button>
-      <button class="nav-item" data-tab="users">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span class="nav-count-badge" id="usersNavBadge" style="display:none;"></span>
-        <span class="nav-tooltip">ผู้ใช้งาน</span>
-      </button>
-      <button class="nav-item" data-group="settings" id="navSettingsGroup" style="display:none;">
+      <button class="nav-item" data-group="settings">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span class="nav-count-badge" id="settingsNavBadge" style="display:none;"></span>
         <span class="nav-tooltip">ตั้งค่า</span>
       </button>
     </div>
@@ -1992,7 +1982,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.28.2';
+const APP_VERSION = '1.28.3';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -2337,6 +2327,7 @@ $('mobileBackdrop').addEventListener('click', () => setMobileMenu(false));
 /* ====== Sidebar groups: a rail button that reveals its real pages in a flyout (see .nav-group-popover CSS) instead of navigating directly.
    Reuses each page's own icon/label so the flyout looks like a natural extension of the rail, not a different UI. ====== */
 const NAV_ICONS = {
+  actionplan: '<path d="M3 4v16"/><rect x="6" y="4" width="9" height="4" rx="1"/><rect x="10" y="10" width="11" height="4" rx="1"/><rect x="7" y="16" width="8" height="4" rx="1"/>',
   sales: '<circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6"/>',
   projects: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
   warehouse: '<path d="M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 21v-7h8v7"/><path d="M8 17h8"/>',
@@ -2350,27 +2341,27 @@ const NAV_ICONS = {
   trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
   travel: '<path d="M3 17V9.5a2 2 0 0 1 .6-1.4l2.7-2.7A2 2 0 0 1 7.7 4.7h8.6a2 2 0 0 1 1.4.6l2.7 2.7A2 2 0 0 1 21 9.5V17"/><path d="M3 12h18"/><path d="M5 17h14"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>',
 };
-const NAV_LABELS = { sales:'ซื้อขาย', projects:'โครงการ', warehouse:'โกดังสินค้า', serviceWarehouse:'โกดังบริการ', catalog:'Catalog สินค้า', equipment:'อุปกรณ์และการรับประกัน', customers:'รายชื่อลูกค้า', companies:'ข้อมูลบริษัท', users:'ผู้ใช้งาน', audit:'ประวัติของระบบ', trash:'ถังขยะ', travel:'ค่าเดินทาง' };
+const NAV_LABELS = { sales:'ซื้อขาย', projects:'โครงการ', actionplan:'แผนดำเนินการ', warehouse:'โกดังสินค้า', serviceWarehouse:'โกดังบริการ', catalog:'Catalog สินค้า', equipment:'อุปกรณ์และการรับประกัน', customers:'รายชื่อลูกค้า', companies:'ข้อมูลบริษัท', users:'ผู้ใช้งาน', audit:'ประวัติของระบบ', trash:'ถังขยะ', travel:'ค่าเดินทาง' };
 const NAV_GROUPS = {
-  group1: { label:'ซื้อขาย/โครงการ', tabs:['sales','projects'] },
+  group1: { label:'ซื้อขาย/โครงการ', tabs:['sales','projects','actionplan'] },
   group2: { label:'คลังและอุปกรณ์', tabs:['warehouse','serviceWarehouse','catalog','equipment'] },
   group3: { label:'ลูกค้าและบริษัท', tabs:['customers','companies'] },
-  // travel/users moved OUT to their own permanent top-level nav buttons (both now open to every approved user, not just
-  // admin - the ตั้งค่า group itself stays admin-only, so anything left inside it must stay admin-only too)
-  settings: { label:'ตั้งค่า', tabs:['audit','trash'] },
+  // Shown to every approved user, since ผู้ใช้งาน is everyone's own profile page; renderGroupPopover() drops the ADMIN_ONLY_TABS items for a non-admin
+  settings: { label:'ตั้งค่า', tabs:['users','audit','trash'] },
 };
-let navAlertCache = { projects:0, equipment:0, users:0 };   // filled by updateNavBadge(); a flyout bakes these numbers in at render time rather than keeping its own live badge elements
+let navAlertCache = { projects:0, actionplan:0, actionplanLate:false, equipment:0, users:0 };   // filled by updateNavBadge(); a flyout bakes these numbers in at render time rather than keeping its own live badge elements
 function renderGroupPopover(groupKey){
   const g = NAV_GROUPS[groupKey];
-  $('navGroupPopover').innerHTML = `<div class="nav-group-title">${g.label}</div>` + g.tabs.map(tab => {
+  $('navGroupPopover').innerHTML = `<div class="nav-group-title">${g.label}</div>` + g.tabs.filter(tab => currentUserRole === 'admin' || !ADMIN_ONLY_TABS.includes(tab)).map(tab => {
     const n = navAlertCache[tab] || 0;
     return `<button type="button" class="nav-group-item ${tab === currentTab ? 'active' : ''}" data-tab="${tab}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[tab]}</svg>
-      <span>${NAV_LABELS[tab]}</span>${n ? `<span class="nav-group-count">${n > 99 ? '99+' : n}</span>` : ''}
+      <span>${NAV_LABELS[tab]}</span>${n ? `<span class="nav-group-count ${navAlertCache[tab + 'Late'] ? 'late' : ''}">${n > 99 ? '99+' : n}</span>` : ''}
     </button>`;
   }).join('');
 }
-function closeNavGroupPopover(){ $('navGroupPopover').style.display = 'none'; $('navGroupPopover').dataset.openGroup = ''; }
+let navGroupTimer = null;   // the one pending hover action (delayed close, or delayed switch to another group)
+function closeNavGroupPopover(){ clearTimeout(navGroupTimer); $('navGroupPopover').style.display = 'none'; $('navGroupPopover').dataset.openGroup = ''; }
 $('navGroupPopover').addEventListener('click', e => {
   const btn = e.target.closest('.nav-group-item');
   if (!btn) return;
@@ -2378,11 +2369,11 @@ $('navGroupPopover').addEventListener('click', e => {
   if (btn.dataset.tab === 'actionplan') selectedPlanProjectId = null;
   showTab(btn.dataset.tab);
 });
-document.querySelectorAll('.nav-item[data-group]').forEach(btn => btn.addEventListener('click', e => {
-  e.stopPropagation();
+function openNavGroupPopover(btn){
+  clearTimeout(navGroupTimer);
   const groupKey = btn.dataset.group;
   const pop = $('navGroupPopover');
-  if (pop.style.display !== 'none' && pop.dataset.openGroup === groupKey){ closeNavGroupPopover(); return; }
+  if (pop.style.display !== 'none' && pop.dataset.openGroup === groupKey) return;
   $('railMenuPopover').style.display = 'none';
   renderGroupPopover(groupKey);
   pop.dataset.openGroup = groupKey;
@@ -2394,7 +2385,36 @@ document.querySelectorAll('.nav-item[data-group]').forEach(btn => btn.addEventLi
     const ph = pop.getBoundingClientRect().height;
     if (r.top + ph > window.innerHeight - 10) pop.style.top = Math.max(10, window.innerHeight - ph - 10) + 'px';
   });
-}));
+}
+// Mouse: hovering a group opens its flyout. Touch and keyboard have no hover, so a tap / Enter still toggles it.
+function scheduleNavGroupClose(e){
+  if (e.pointerType !== 'mouse') return;
+  clearTimeout(navGroupTimer);
+  navGroupTimer = setTimeout(closeNavGroupPopover, 250);   // long enough to cross the gap between the rail and the flyout
+}
+document.querySelectorAll('.nav-item[data-group]').forEach(btn => {
+  let lastPointer = '';
+  btn.addEventListener('pointerdown', e => { lastPointer = e.pointerType; });
+  btn.addEventListener('pointerenter', e => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(navGroupTimer);
+    const pop = $('navGroupPopover');
+    // another group already open: wait a moment, so moving diagonally towards its flyout doesn't switch groups on the way
+    if (pop.style.display !== 'none' && pop.dataset.openGroup !== btn.dataset.group) navGroupTimer = setTimeout(() => openNavGroupPopover(btn), 120);
+    else openNavGroupPopover(btn);
+  });
+  btn.addEventListener('pointerleave', scheduleNavGroupClose);
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const pop = $('navGroupPopover');
+    const isOpen = pop.style.display !== 'none' && pop.dataset.openGroup === btn.dataset.group;
+    const byMouse = e.detail > 0 && lastPointer === 'mouse';   // detail 0 = keyboard
+    if (isOpen && !byMouse) closeNavGroupPopover();   // a mouse click must not close what the hover just opened
+    else openNavGroupPopover(btn);
+  });
+});
+$('navGroupPopover').addEventListener('pointerenter', () => clearTimeout(navGroupTimer));
+$('navGroupPopover').addEventListener('pointerleave', scheduleNavGroupClose);
 
 const TITLES = {
   dashboard:['แดชบอร์ด','สรุปสถานะซื้อขาย/โครงการทั้งหมด'],
@@ -2810,7 +2830,6 @@ async function resolveUserRole(){
     else if (currentUserName && currentUserStatus === 'approved') await ref.update({ name: currentUserName });
   }
   const isAdmin = currentUserRole === 'admin';
-  $('navSettingsGroup').style.display = isAdmin ? '' : 'none';
   $('companyCreateBtn').style.display = isAdmin ? '' : 'none';
   // ผู้ใช้งาน page: a non-admin only ever sees/edits their own row (see renderUsers()), so the admin-only add/search/clear
   // controls and the admin-facing invite note are all hidden for them - nothing left to search or clear across one row.
@@ -3063,16 +3082,16 @@ function updateNavBadge(){
   const a = getDashAlerts();   // the sidebar badges always count everything, whatever the dashboard switch shows
   const planN = a.planSoon + a.planLate;
   setNavBadge('dashNavBadge', a.endingSoon.length + a.warrantySoon.length + planN, a.planLate > 0);
-  setNavBadge('planNavBadge', planN, a.planLate > 0);
-  // these three now live inside a group flyout rather than as permanent rail buttons of their own - navAlertCache feeds renderGroupPopover()'s
+  // these now live inside a group flyout rather than as permanent rail buttons of their own - navAlertCache feeds renderGroupPopover()'s
   // per-item numbers, and the group button itself (always on the rail) shows the same count as an aggregate via its own badge below
   navAlertCache.projects = a.endingSoon.length;
+  navAlertCache.actionplan = planN;
+  navAlertCache.actionplanLate = a.planLate > 0;
   navAlertCache.equipment = a.warrantySoon.length;
   navAlertCache.users = currentUserRole === 'admin' ? data.users.filter(u => (u.status || 'approved') === 'pending').length : 0;
-  setNavBadge('group1NavBadge', navAlertCache.projects, false);
+  setNavBadge('group1NavBadge', navAlertCache.projects + planN, a.planLate > 0);
   setNavBadge('group2NavBadge', navAlertCache.equipment, false);
-  // ผู้ใช้งาน is now its own top-level button (not inside ตั้งค่า) - it carries this count directly rather than feeding a group aggregate.
-  setNavBadge('usersNavBadge', navAlertCache.users, false);
+  setNavBadge('settingsNavBadge', navAlertCache.users, false);
   if ($('navGroupPopover').style.display !== 'none') renderGroupPopover($('navGroupPopover').dataset.openGroup);   // keep an already-open flyout's numbers live too
 }
 document.querySelectorAll('.subtab-item[data-dashjob]').forEach(btn => btn.addEventListener('click', () => { dashJobFilter = btn.dataset.dashjob; renderDashboard(); }));

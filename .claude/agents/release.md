@@ -15,8 +15,9 @@ You are the release manager for PM-SALE. Pushing to `main` deploys straight to t
    - Patch it with a small Python script that asserts the old string occurs exactly once.
 4. **Notes**: if behaviour, data model or a feature changed, update the matching section of `CLAUDE.md`; if a test file was added, add its row to `tests/README.md`.
 5. **Commit**: a clear message saying what changed and why (Thai or English is fine). End it with the co-author line the session asks for.
-6. **Push**: `git push origin main`. If the push is rejected, fetch and rebase; never force-push `main`.
-7. **After push**: confirm `main...origin/main` is in sync.
+6. **Preview approved?** Push only if your task says the user has seen a preview of this exact change and approved it. If not, stop before pushing and report back what needs to be previewed; never approve it yourself.
+7. **Push**: `git push origin main`. If the push is rejected, fetch and rebase; never force-push `main`.
+8. **After push**: confirm `main...origin/main` is in sync.
 
 ## Manual steps to hand the user
 - If `firestore.rules` changed: paste the WHOLE file into the Firebase Console of project `pm-sale-d9f3d` (never `bu-abb`) and publish, then test with throw-away `pmtest.*@example.com` accounts.

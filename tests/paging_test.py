@@ -109,7 +109,7 @@ with new_page(viewport={"width": 1700, "height": 1000}) as (page, errors):
     goto_tab(page, 'companies'); assert page.locator('#companiesGrid > .company-card').count() == 10 and 'จากทั้งหมด 12' in pager('companiesPager')
     page.click('#companiesPager .page-btn:has-text("2")'); assert page.locator('#companiesGrid > .company-card').count() == 2; page.click('#companiesPager .page-btn:has-text("‹")'); print("ok: companies (cards)")
     check('users', 'usersBody', 'usersPager', 14)                        # admin + u? + 13 invites (+ the signed-in admin's own profile)
-    page.click('.nav-item[data-tab="actionplan"]')
+    goto_tab(page, 'actionplan')
     assert page.locator('#planCards > .plan-card').count() == 10 and 'จากทั้งหมด' in pager('planPager'); print("ok: plan cards", pager('planPager'))
     goto_tab(page, 'audit')
     assert rows('auditBody') == 10 and 'จากทั้งหมด 15' in pager('auditPager'); page.click('#auditPager .page-btn:has-text("2")'); assert rows('auditBody') == 5

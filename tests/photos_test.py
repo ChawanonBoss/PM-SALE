@@ -128,7 +128,7 @@ with new_page(viewport={"width": 1400, "height": 900}) as (page, errors):
     assert not page.is_visible('#prjPhotoSetsField'), "a project never shows the set-picker (it always gets both sets)"
 
     # ---- Action Plan header: "รูปภาพ ->" opens the same photo page for the project currently open ----
-    page.click('.nav-item[data-tab="actionplan"]'); page.wait_for_timeout(300)
+    goto_tab(page, 'actionplan'); page.wait_for_timeout(300)
     page.click('.plan-card:has-text("โครงการทดสอบรูป")'); page.wait_for_timeout(300)
     page.click('#planPhotosBtn'); page.wait_for_timeout(300)
     assert page.evaluate("currentTab") == 'photos' and page.evaluate("photosProjectId") == 'p1'

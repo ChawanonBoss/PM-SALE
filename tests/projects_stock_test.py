@@ -176,7 +176,7 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
     assert page.evaluate("projectWarranty(data.projects.find(p => p.name === 'ขายสวิตช์')).expiry") == '2027-09-01'
     assert page.evaluate("projectWarranty(data.projects.find(p => p.name === 'โครงการ CCTV')).expiry") == (D(60)[:4] and page.evaluate(f"addMonths('{D(60)}', 12)"))
     goto_tab(page, 'equipment'); assert 'ซื้อขาย' in page.inner_text('#equipmentBody tr:has-text("ขายสวิตช์")')
-    page.click('.nav-item[data-tab="actionplan"]')
+    goto_tab(page, 'actionplan')
     cards = page.inner_text('#planCards'); print(cards.replace('\n', ' | ')[:200])
     assert 'ขายสวิตช์' not in cards and 'โครงการ CCTV' in cards and 'โครงการเก่า' in cards
     goto_tab(page, 'customers'); page.click('#customersBody tr:has-text("การไฟฟ้าทดสอบ") td:nth-child(1)')
@@ -186,7 +186,7 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
     page.screenshot(path="v18_dash.png")
 
     # ---------------- action plan editor: owner dropdown, no tick ----------------
-    page.click('.nav-item[data-tab="actionplan"]'); page.click('.plan-card:has-text("โครงการ CCTV")'); page.click('#planEditBtn')
+    goto_tab(page, 'actionplan'); page.click('.plan-card:has-text("โครงการ CCTV")'); page.click('#planEditBtn')
     heads = page.evaluate("[...document.querySelectorAll('#planModal thead th')].map(t => t.textContent.trim())")
     assert 'ดำเนินการแล้ว' not in heads and heads[2] == 'ผู้รับผิดชอบ', heads
     assert page.locator('#planEditBody input[type=checkbox]').count() == 0

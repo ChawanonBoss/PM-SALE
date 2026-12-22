@@ -14,19 +14,27 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     }""", ["2026-10-05"])   # within 30 days of "today" in the app's own alert window logic across the test range used elsewhere in this suite
     page.wait_for_timeout(500)
 
-    # ---- dashboard / actionplan remain standalone top-level buttons, not folded into any group ----
-    assert page.locator('.nav-item[data-tab="dashboard"]').count() == 1 and page.locator('.nav-item[data-tab="actionplan"]').count() == 1
+    # ---- dashboard / travel are standalone top-level buttons; actionplan / users live inside a group only ----
+    assert page.locator('.nav-item[data-tab="dashboard"]').count() == 1 and page.locator('.nav-item[data-tab="travel"]').count() == 1
+    assert page.locator('.nav-item[data-tab="actionplan"]').count() == 0 and page.locator('.nav-item[data-tab="users"]').count() == 0
     for grp in ('group1', 'group2', 'group3', 'settings'):
         assert page.locator(f'.nav-item[data-group="{grp}"]').count() == 1, grp
 
-    # ---- opening a group reveals its real pages; the flyout is closed by default ----
+    # ---- hovering a group reveals its real pages, no click needed; the flyout is closed by default ----
     assert not page.is_visible('#navGroupPopover')
-    page.click('.nav-item[data-group="group1"]')
+    page.hover('.nav-item[data-group="group1"]')
     assert page.is_visible('#navGroupPopover')
     tabs = page.evaluate("[...document.querySelectorAll('.nav-group-item')].map(b => b.dataset.tab)")
-    assert tabs == ['sales', 'projects'], tabs
-    page.click('.nav-item[data-group="group1"]')   # toggling the same group again closes it
+    assert tabs == ['sales', 'projects', 'actionplan'], tabs
+    page.click('.nav-item[data-group="group1"]')   # a mouse click must not close what the hover just opened
+    assert page.is_visible('#navGroupPopover')
+    page.hover('.nav-group-item[data-tab="projects"]'); page.wait_for_timeout(400)   # moving into the flyout keeps it open
+    assert page.is_visible('#navGroupPopover')
+    page.mouse.move(900, 500); page.wait_for_timeout(400)   # leaving both the button and the flyout closes it
     assert not page.is_visible('#navGroupPopover')
+    page.focus('.nav-item[data-group="group1"]')   # keyboard has no hover: Enter still toggles
+    page.keyboard.press('Enter'); assert page.is_visible('#navGroupPopover')
+    page.keyboard.press('Enter'); assert not page.is_visible('#navGroupPopover')
 
     # ---- group2/group3/settings list the right pages, in the user's own requested grouping/order ----
     page.click('.nav-item[data-group="group2"]')
@@ -34,9 +42,7 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     page.click('.nav-item[data-group="group3"]')
     assert page.evaluate("[...document.querySelectorAll('.nav-group-item')].map(b => b.dataset.tab)") == ['customers', 'companies']
     page.click('.nav-item[data-group="settings"]')
-    # travel/users used to live here too, moved out to their own permanent top-level buttons once opened up to every
-    # approved user (see "Sidebar groups" in CLAUDE.md) - only audit/trash are left, still admin-only
-    assert page.evaluate("[...document.querySelectorAll('.nav-group-item')].map(b => b.dataset.tab)") == ['audit', 'trash']
+    assert page.evaluate("[...document.querySelectorAll('.nav-group-item')].map(b => b.dataset.tab)") == ['users', 'audit', 'trash']
     assert page.inner_text('.nav-group-title') == 'ตั้งค่า'
 
     # ---- clicking a flyout item navigates there, closes the flyout, and the group button (not any single-item state) shows active ----
@@ -53,17 +59,18 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
 
     # ---- badges: a group button aggregates its members' counts, and the same number appears inline in its flyout item ----
     assert page.inner_text('#group1NavBadge').strip() == '1', "1 contract ending soon, surfaced on the ซื้อขาย/โครงการ group"
-    # ผู้ใช้งาน is its own top-level button now (not inside a group), so its own pending-count badge lives on it directly
-    assert page.inner_text('#usersNavBadge').strip() == '1', "1 pending user, surfaced directly on the ผู้ใช้งาน icon"
+    assert page.inner_text('#settingsNavBadge').strip() == '1', "1 pending user, surfaced on the ตั้งค่า group"
     page.click('.nav-item[data-group="group1"]')
     assert page.inner_text('.nav-group-item[data-tab="projects"]').strip().endswith('1')
     assert '1' not in page.inner_text('.nav-group-item[data-tab="sales"]'), "sales itself has no alert of its own"
-    page.click('.nav-item[data-group="group1"]')
+    page.mouse.move(900, 500); page.wait_for_timeout(400)
 
-    # ---- non-admin never sees the settings group, regardless of its own badge count ----
-    page.evaluate("currentUserRole = 'user'; $('navSettingsGroup').style.display = 'none';")
-    assert not page.is_visible('.nav-item[data-group="settings"]')
-    page.evaluate("currentUserRole = 'admin'; $('navSettingsGroup').style.display = '';")
+    # ---- a non-admin still reaches ผู้ใช้งาน (own profile) through ตั้งค่า, but never sees the admin-only pages ----
+    page.evaluate("currentUserRole = 'user'")
+    page.hover('.nav-item[data-group="settings"]')
+    assert page.evaluate("[...document.querySelectorAll('.nav-group-item')].map(b => b.dataset.tab)") == ['users']
+    page.mouse.move(900, 500); page.wait_for_timeout(400)
+    page.evaluate("currentUserRole = 'admin'")
 
     # ---- mobile: picking a flyout item closes the drawer, same as any other nav click ----
     page.set_viewport_size({"width": 375, "height": 800})

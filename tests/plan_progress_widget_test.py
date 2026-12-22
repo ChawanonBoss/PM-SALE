@@ -1,6 +1,6 @@
 import os, sys, http.server, threading, functools
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import new_page, REPO_ROOT
+from harness import new_page, REPO_ROOT, goto_tab
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 h = functools.partial(Q, directory=REPO_ROOT)
@@ -37,7 +37,7 @@ with new_page(viewport={"width": 1500, "height": 1000}) as (page, errors):
     }""")
     page.wait_for_timeout(500)
 
-    page.click('.nav-item[data-tab="actionplan"]'); page.wait_for_timeout(300)
+    goto_tab(page, 'actionplan'); page.wait_for_timeout(300)
 
     # ---------------- ring + stat line, read directly off the LIST card (no navigation into the detail view) ----------------
     card = page.locator('.plan-card:has-text("โครงการทดสอบความคืบหน้า")')

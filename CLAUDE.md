@@ -4,6 +4,8 @@ Single-file app: everything lives in `index.html` (HTML + CSS + JS). Deployed by
 
 ## Rules of the road
 - **Version**: bump `APP_VERSION` on every push. Not structural -> last digit; structural (new page/collection/data field) -> middle digit, last reset to 0.
+- **Preview before every push**: show the user an example of the result and wait for their explicit OK before pushing, every time. Screen change -> before/after screenshots (desktop and phone) using
+  mock/sample data, never real customer data; print change -> a sample PDF; anything not visible -> a short before/after of the behaviour or text. A request to push given before the preview was shown does not count as the OK.
 - **Firestore rules** live in the Console, not in this repo. `firestore.rules` here IS the full, directly-pasteable file now (paste the whole thing, Publish) - PM-SALE used to share Firebase project `bu-abb`
   with the sibling BU-ABB app (one physical ruleset, PM-SALE's own rules living as a marker-delimited block merged into BU-ABB's working copy at `Web/firestore.rules`), until split out onto its own
   project (`pm-sale-d9f3d`, `FIREBASE_CONFIG` in `index.html`) specifically so rules changes never need reconciling with another app's file again. A brand-new project needs a one-time
@@ -33,7 +35,7 @@ Order (skip a step that does not apply): `ui-designer` (new screen) / `database`
 rules, auth, uploads or rendering of user input change, plus `ux-reviewer` when a screen changes -> `web-tester` -> `release`.
 - Only one agent edits `index.html` at a time. Reviewers may run in parallel.
 - Findings go back to the agent that owns that part, at most 3 rounds; then report what is stuck.
-- `release` runs only when the user asks to push or deploy.
+- `release` runs only when the user asks to push or deploy AND has approved the preview (see "Preview before every push" above).
 
 ## Design system: Neumorphism (Soft UI)
 The whole app UI (not the printed PDF documents - see below) runs on a Neumorphism/Soft UI design system: every surface is "molded"
@@ -379,15 +381,14 @@ a separate collection - see "ค่าเดินทาง" below). Soft delete
 The Dashboard switch, the Warranty page and the Customer pop-up still mix both kinds.
 
 ## Sidebar groups
-Most of the rail's pages are folded into 4 group buttons (`.nav-item[data-group]`) instead of each having its own permanent icon: clicking one opens
+Most of the rail's pages are folded into 4 group buttons (`.nav-item[data-group]`) instead of each having its own permanent icon: hovering one with a mouse (tap/Enter on touch and keyboard) opens
 `#navGroupPopover`, a `position:fixed` flyout (fixed rather than the plain-`absolute` `.rail-menu-popover` gear popover, because these buttons sit inside
 the scrollable `#railNavScroll` and a plain-absolute popover would get clipped the same way `.nav-tooltip` did before - see the "Sidebar: icon rail" note
-in the sibling BU-ABB app's CLAUDE.md for the original bug this mirrors) listing that group's real pages, built fresh on each click by
+in the sibling BU-ABB app's CLAUDE.md for the original bug this mirrors) listing that group's real pages, built fresh on each open by
 `renderGroupPopover()` from `NAV_GROUPS`/`NAV_ICONS`/`NAV_LABELS`. Groups (names picked freely, per explicit user permission - content was specified,
-labels were not): **ซื้อขาย/โครงการ** (sales, projects), **คลังและอุปกรณ์** (warehouse, serviceWarehouse, catalog, equipment), **ลูกค้าและบริษัท** (customers, companies),
-and **ตั้งค่า** (originally travel, users, audit, trash - admin-only, name given explicitly by the user; now just audit/trash - see below).
-`dashboard` and `actionplan` stay as their own permanent top-level buttons - the user's own grouping list never mentioned moving them. A group
-button's own badge (`group1NavBadge`/`group2NavBadge`) is a live aggregate of whatever alert numbers its members would have shown individually
+labels were not): **ซื้อขาย/โครงการ** (sales, projects, actionplan), **คลังและอุปกรณ์** (warehouse, serviceWarehouse, catalog, equipment), **ลูกค้าและบริษัท** (customers, companies),
+and **ตั้งค่า** (users, audit, trash - see below). `dashboard`, `calendar` and `travel` are the permanent top-level buttons. A group
+button's own badge (`group1NavBadge`/`group2NavBadge`/`settingsNavBadge`) is a live aggregate of whatever alert numbers its members would have shown individually
 (`navAlertCache`, filled by `updateNavBadge()`); the same numbers are baked directly into each flyout item's markup when the popover renders,
 rather than kept as their own persistent DOM elements - a badge span that only exists while its parent innerHTML happens to be freshly rebuilt
 would be a fragile thing for `setNavBadge()` to keep reaching for on every render tick, so the group button is the one truly-persistent badge.
@@ -395,18 +396,17 @@ Trash's `loadTrash()` (a one-time fetch, not a live listener) used to be wired t
 that button no longer exists, `showTab()` itself now calls `loadTrash()` when `tab === 'trash'`, which also makes it more robust to any future
 `showTab('trash')` call from elsewhere in the code. Tests reach a grouped tab through the `goto_tab(page, tab)` helper in `harness.py` (opens
 the right group first via `NAV_GROUP_OF`, then clicks the flyout item) rather than clicking `.nav-item[data-tab=...]` directly - use it for any
-new test that navigates to sales/projects/warehouse/serviceWarehouse/catalog/equipment/customers/companies/audit/trash, and keep `NAV_GROUP_OF`
+new test that navigates to sales/projects/actionplan/warehouse/serviceWarehouse/catalog/equipment/customers/companies/users/audit/trash, and keep `NAV_GROUP_OF`
 in sync with `NAV_GROUPS` if a tab ever changes group.
 
-**`travel` and `users` were later pulled OUT of the ตั้งค่า group into their own permanent top-level buttons** (right after
-ลูกค้าและบริษัท, before ตั้งค่า) once both stopped being admin-only - a group whose own rail button is hidden entirely for a
-non-admin (`$('navSettingsGroup').style.display = isAdmin ? '' : 'none'`) can never expose an item living inside it to a
-non-admin no matter what `ADMIN_ONLY_TABS` says, so a personal-use page reachable by everyone needs to sit somewhere a
-non-admin's rail actually shows - the same reasoning ปฏิทิน's own permanent icon already documents for "why not fold this
-into a group". `ผู้ใช้งาน`'s badge (`usersNavBadge`, the pending-approval count) used to feed the whole ตั้งค่า group's own
-aggregate badge (`settingsNavBadge`); since `users` left that group, it now carries the same count directly on its own
-button instead, and `settingsNavBadge` was removed outright (audit/trash, all that's left in the group, have no alert
-count of their own to aggregate).
+**Hover opens the flyout** (direct request, replacing click-to-open). `pointerenter`/`pointerleave` act only when `pointerType === 'mouse'`; touch and keyboard still toggle by tap/Enter. Leaving
+closes after 250ms so the mouse can cross the 12px gap to the flyout; switching from one open group to another waits 120ms so a diagonal move does not change groups. A mouse click never closes
+the flyout, since the hover has just opened it. A group's own tooltip is hidden because the flyout covers the same spot and shows the name. The gear menu (`#railMenuBtn`) still opens by click.
+
+**`users` is back inside ตั้งค่า and `actionplan` moved into ซื้อขาย/โครงการ** (both direct requests). ผู้ใช้งาน is every approved user's own profile page, so the ตั้งค่า button is now shown to
+everyone and `renderGroupPopover()` drops the `ADMIN_ONLY_TABS` items (audit/trash) for a non-admin, who sees only ผู้ใช้งาน there. Do not hide the whole group for a non-admin again: that would
+lock them out of their own profile. `settingsNavBadge` carries the pending-approval count (admin only). `group1NavBadge` sums contracts ending soon + plan steps due soon/late and turns red when
+a step is late; the แผนดำเนินการ item in the flyout shows its own share (`navAlertCache.actionplan`/`actionplanLate`). `travel` stays a permanent top-level button.
 
 ## ค่าเดินทาง (Travel expenses - a personal log for every approved user)
 A permanent top-level page (its own rail icon - see "Sidebar groups" above for why it isn't inside a group) for logging
@@ -592,8 +592,8 @@ user**, each keeping their own separate log - see "Access: personal, not shared"
     own admin override, useful if a "view someone else's log" feature is ever built on top of it later), but nothing in
     the client queries for that today, so an admin's own travel page only ever shows their own trips, exactly like
     anyone else's.
-  - **`ADMIN_ONLY_TABS`/`NAV_GROUPS`** - `travel` (and `users`, same change, same reasoning) came out of both; see
-    "Sidebar groups" above for where it landed instead (its own permanent top-level rail icon).
+  - **`ADMIN_ONLY_TABS`/`NAV_GROUPS`** - `travel` (and `users`, same change, same reasoning) came out of both; `travel` got its
+    own permanent top-level rail icon; `users` has since gone back into ตั้งค่า (see "Sidebar groups" above).
   - **The claim header/print's owner name is no longer a hardcoded constant** (`TRAVEL_OWNER_NAME` was deleted outright) -
     it now reads `currentUserFullNameTH()`, which looks up the CURRENTLY signed-in user's own `pm_users` profile and
     prefers their `thaiFirstName`/`thaiLastName` (added specifically for this - see "ผู้ใช้งาน" below), falling back to
@@ -630,8 +630,7 @@ one):
   'status']))`) for any non-admin, self-or-otherwise - this change just makes the UI stop *offering* something the
   rules would refuse. อนุมัติ/ไม่อนุมัติ/ลบ are similarly just absent, not disabled. The panel's own admin-facing chrome
   (`+ เพิ่มผู้ใช้งาน`, the search box, เคลียร์, the "เพิ่มคนไว้ล่วงหน้า..." note) is hidden too - toggled once per
-  login inside `resolveUserRole()`'s existing `isAdmin` setup block (same place `#navSettingsGroup`'s own visibility is
-  already toggled), since a lone row has nothing to search or clear. `#usersPanelTitle` itself swaps between
+  login inside `resolveUserRole()`'s existing `isAdmin` setup block, since a lone row has nothing to search or clear. `#usersPanelTitle` itself swaps between
   "ผู้ใช้งานทั้งหมด" (admin) and "ข้อมูลของฉัน" (non-admin), recomputed fresh on every `renderUsers()` call.
 - **Two new Thai/English name fields, `thaiFirstName`/`thaiLastName`/`engFirstName`/`engLastName`**, sit alongside the
   older freeform `name` field rather than replacing it - too much of the app already reads `u.name`/`p.name` (audit
