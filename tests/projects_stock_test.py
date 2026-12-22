@@ -132,7 +132,7 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
     page.click('#confirmModalOkBtn'); page.wait_for_timeout(500)
     assert 'ไม่พอ' in page.inner_text('#toast') and page.is_visible('#projectModal'), page.inner_text('#toast')
     assert len(P()['items']) == 1 and W('w2')['quantity'] == 0
-    page.keyboard.press('Escape')
+    page.keyboard.press('Escape'); page.click('#confirmModalOkBtn')   # an unsaved row: Escape asks first
     acts = page.evaluate("db.collection('pm_auditLog').get().then(s => s.docs.map(d => d.data().action))")
     print(sorted(set(acts)))
     assert any('ตัดสต็อกโกดัง' in a for a in acts) and any('คืนสต็อกโกดัง' in a for a in acts) and 'สร้างรายการซื้อขาย' in acts

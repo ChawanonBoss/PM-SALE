@@ -118,6 +118,15 @@ all of them with no per-rule edits needed at all.
   gave a light version) - a lighter warm tint standing in for the "light source" shadow and near-black for the "falls away" shadow,
   following the same dual-shadow physics as light mode.
 
+## Text contrast, phone layout, unsaved input (1.30.1)
+- **Two tokens per hue.** `--accent`/`--sun`/`--ok`/`--gray`/`--danger` are for fills, borders and dots; text in a hue uses `--accent-ink`/`--sun-ink`/`--ok-ink`/`--gray-ink`/`--danger-ink`, and text on a `--sun`/`--ok`/`--gray` fill
+  uses `--on-fill` (dark in both themes). White text only on `--accent` and `--danger`. Every pair measures 4.5:1 or better in both themes. `#printArea` sets its own `-ink` values: add a new one there too.
+- **Phone (max-width 760px)**: 44px targets, 16px text in every input (iOS zooms in on anything smaller). A list page's explanation is `.panel-note.help` behind a `.note-toggle` ("วิธีใช้"); a `.filter-bar.fold` shows only the
+  search box and the main button, the rest opens with `.fold-toggle`, which shows how many folded filters are in use. Each folded select must keep its default as the first option. Desktop shows everything as before.
+- **Escape** asks before closing a window that has unsaved input (`hasUnsavedEdits()`); it compares a field's value at first focus with its value now. A form that keeps changes outside its fields (a picked photo, a removed row) needs
+  its own check there. ยกเลิก buttons still close at once.
+- `report.html` shows each problem under its own field; the line above the button is only for sending errors.
+
 ## Login: always lands on แดชบอร์ด
 `auth.onAuthStateChanged()`'s successful-sign-in branch calls `showTab('dashboard')` directly rather than
 `showTab(currentTab)` - a direct request ("ทุกครั้งที่ Login ให้ไปหน้าแดชบอร์ด...เป็นลำดับแรกเสมอ") after noticing a

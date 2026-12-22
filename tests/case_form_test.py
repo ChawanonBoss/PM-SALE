@@ -31,10 +31,11 @@ with serve_repo() as base, new_page(viewport={"width": 390, "height": 844}) as (
     reply['form'] = 200; reply['open'] = True; page.click('#retry'); page.wait_for_selector('#formPage:visible')
     assert page.inner_text('#customerName') == NAME and page.locator('input#customerName').count() == 0, "the name is shown as text and can't be edited"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.click('#send'); assert page.is_visible('#err') and page.evaluate("document.activeElement.id") == 'contactName'
+    page.click('#send'); assert all(page.is_visible(f'#{i}Err') for i in ('contactName', 'phone', 'name', 'detail')) and page.evaluate("document.activeElement.id") == 'contactName' and page.locator('[aria-invalid=true]').count() == 4, 'every empty field says so'
     vals = {'contactName': 'คุณเอ', 'phone': '1234', 'name': 'เน็ตใช้ไม่ได้', 'detail': 'ไฟไม่ติด\n<img src=x onerror="window.__pwned=1">', 'equip': 'SN-42'}
     for k, v in vals.items(): page.fill('#' + k, v)
-    page.click('#send'); assert 'เบอร์โทร' in page.inner_text('#err') and not sent
+    assert page.locator('[aria-invalid=true]').count() == 1, 'a fixed field loses its message'
+    page.click('#send'); assert 'เบอร์โทร' in page.inner_text('#phoneErr') and page.evaluate("document.activeElement.id") == 'phone' and not page.is_visible('#nameErr') and not sent
     page.fill('#phone', '02-000-0000'); vals['phone'] = '02-000-0000'; shot('form')
     wait = lambda: page.wait_for_selector('#send:enabled')   # not wait_for_function: the page's CSP forbids eval
     reply['status'] = 403; page.click('#send'); wait(); assert 'ปิดรับเรื่อง' in page.inner_text('#err') and page.input_value('#name') == vals['name'], "typed text is kept"

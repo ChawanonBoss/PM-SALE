@@ -32,6 +32,8 @@
   button.plain{ background:var(--paper); color:var(--ink); }
   button:disabled{ opacity:.6; cursor:default; }
   .note{ font-size:13.5px; color:var(--soft); margin:4px 0 14px; }
+  .f .err{ margin:6px 2px 0; }
+  [aria-invalid="true"]{ outline:2px solid var(--danger); }
   .err{ color:var(--danger); font-size:15px; margin-bottom:12px; }
   .who{ border-radius:18px; box-shadow:var(--out); padding:12px 16px; margin-bottom:18px; color:var(--soft); font-size:14px; }
   .who b{ display:block; font-size:18px; color:var(--ink); overflow-wrap:anywhere; }
@@ -50,10 +52,10 @@
     <p class="sub">กรอกข้อมูลด้านล่าง ทีมงานจะติดต่อกลับ<br>ไม่ต้องสมัครสมาชิก</p>
     <form id="form" novalidate>
       <div class="who">ในนาม<b id="customerName"></b></div>
-      <div class="f"><label for="contactName">ชื่อผู้แจ้ง *</label><input id="contactName" maxlength="100" autocomplete="name" required></div>
-      <div class="f"><label for="phone">เบอร์โทรติดต่อกลับ *</label><input id="phone" type="tel" maxlength="40" autocomplete="tel" required></div>
-      <div class="f"><label for="name">เรื่องที่แจ้ง *</label><input id="name" maxlength="200" required></div>
-      <div class="f"><label for="detail">รายละเอียด *</label><textarea id="detail" maxlength="3000" required></textarea></div>
+      <div class="f"><label for="contactName">ชื่อผู้แจ้ง *</label><input id="contactName" maxlength="100" autocomplete="name" required aria-describedby="contactNameErr"><p class="err" id="contactNameErr" hidden></p></div>
+      <div class="f"><label for="phone">เบอร์โทรติดต่อกลับ *</label><input id="phone" type="tel" maxlength="40" autocomplete="tel" required aria-describedby="phoneErr"><p class="err" id="phoneErr" hidden></p></div>
+      <div class="f"><label for="name">เรื่องที่แจ้ง *</label><input id="name" maxlength="200" required aria-describedby="nameErr"><p class="err" id="nameErr" hidden></p></div>
+      <div class="f"><label for="detail">รายละเอียด *</label><textarea id="detail" maxlength="3000" required aria-describedby="detailErr"></textarea><p class="err" id="detailErr" hidden></p></div>
       <div class="f"><label for="equip">อุปกรณ์ / Serial (ถ้ามี)</label><input id="equip" maxlength="200" placeholder="เช่น ดูจากสติกเกอร์ที่ตัวเครื่อง"></div>
       <div class="trap" aria-hidden="true"><label for="website">website</label><input id="website" tabindex="-1" autocomplete="off"></div>
       <p class="note">ข้อมูลนี้ใช้เพื่อติดต่อและแก้ปัญหาที่แจ้งเท่านั้น</p>
@@ -86,7 +88,11 @@ const key = new URLSearchParams(location.hash.slice(1)).get('k') || '';
 let ref = '', customerName = '';
 const show = page => ['loadPage', 'formPage', 'donePage', 'badPage'].forEach(id => { $(id).hidden = id !== page; });
 const newRef = () => { const c = pick('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 6); return c.slice(0, 4) + '-' + c.slice(4); };   // no 0/O/1/I/L: it gets read out over the phone
-const fail = (msg, id) => { $('err').textContent = msg; $('err').hidden = false; if (id) $(id).focus(); };
+const fail = msg => { $('err').textContent = msg; $('err').hidden = false; };
+const ASK = { contactName: 'กรุณากรอกชื่อผู้แจ้ง', phone: 'กรุณากรอกเบอร์โทรติดต่อกลับ', name: 'กรุณากรอกเรื่องที่แจ้ง', detail: 'กรุณากรอกรายละเอียดของปัญหา' };
+// what is wrong with one field ('' = fine), and showing it right under that field
+const problem = id => { const v = $(id).value.trim(); return !v ? ASK[id] : id === 'phone' && v.replace(/\D/g, '').length < 9 ? 'เบอร์โทรไม่ครบ กรุณาตรวจอีกครั้ง (อย่างน้อย 9 หลัก)' : ''; };
+const mark = (id, msg) => { $(id + 'Err').textContent = msg; $(id + 'Err').hidden = !msg; if (msg) $(id).setAttribute('aria-invalid', 'true'); else $(id).removeAttribute('aria-invalid'); };
 
 const bad = (title, text, retry) => { $('badTitle').textContent = title; $('badText').textContent = text; $('retry').hidden = !retry; show('badPage'); };
 async function call(path, options){
@@ -126,9 +132,9 @@ $('form').addEventListener('submit', async e => {
   $('err').hidden = true;
   const doc = {};
   FIELDS.forEach(id => { doc[id] = $(id).value.trim(); });
-  const empty = REQUIRED.find(id => !doc[id]);
-  if (empty){ fail('กรุณากรอกช่องที่มี * ให้ครบ', empty); return; }
-  if (doc.phone.replace(/\D/g, '').length < 9){ fail('กรุณาตรวจเบอร์โทรอีกครั้ง', 'phone'); return; }
+  REQUIRED.forEach(id => mark(id, problem(id)));
+  const wrong = REQUIRED.filter(problem);
+  if (wrong.length){ $(wrong[0]).focus(); return; }
   if (!ref) ref = newRef();   // kept for a retry, so staff can tell a repeated submission from a new one
   $('send').disabled = true; $('send').textContent = 'กำลังส่ง...';
   try{
@@ -140,6 +146,7 @@ $('form').addEventListener('submit', async e => {
   }catch(err){ fail('ส่งไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง'); }
   $('send').disabled = false; $('send').textContent = 'ส่งเรื่อง';
 });
+REQUIRED.forEach(id => $(id).addEventListener('input', () => { if ($(id).hasAttribute('aria-invalid') && !problem(id)) mark(id, ''); }));   // the message goes away as soon as it is fixed
 $('again').addEventListener('click', () => { show('formPage'); $('contactName').focus(); });
 $('retry').addEventListener('click', openForm);
 addEventListener('hashchange', () => location.reload());   // another QR opened in the same tab

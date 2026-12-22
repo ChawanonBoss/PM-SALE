@@ -41,12 +41,14 @@
     --font-display:'Chillax','RSU',sans-serif;
     --font-body:'Chillax','RSU',sans-serif;
     --paper:#F4F5F6; --paper-dim:#E8EAEC; --card:#F4F5F6;
-    --ink:#17181A; --ink-soft:#666B71; --line:rgba(102,107,113,0.24);
-    --accent:#C4623D; --accent-light:#DD8760; --accent-soft:rgba(196,98,61,0.16);
+    --ink:#17181A; --ink-soft:#5F646A; --line:rgba(102,107,113,0.24);
+    --accent:#B95836; --accent-light:#DD8760; --accent-soft:rgba(196,98,61,0.16);
     --sun:#CF9749; --sun-soft:rgba(207,151,73,0.18);
-    --ok:#7A8A6F; --ok-ink:#5C6B52; --ok-soft:rgba(122,138,111,0.2);
+    --ok:#7A8A6F; --ok-ink:#505F47; --ok-soft:rgba(122,138,111,0.2);
     --gray:#858A90; --gray-soft:rgba(133,138,144,0.18);
     --danger:#AE4438; --danger-soft:rgba(174,68,56,0.16);
+    /* The hues above are for fills, borders and dots. Text in a hue uses its -ink version, and text on a --sun/--ok/--gray fill uses --on-fill: all measured at 4.5:1 or better. */
+    --accent-ink:#9C4829; --sun-ink:#7F5510; --gray-ink:#5A5F65; --danger-ink:#983529; --on-fill:#17181A;
     /* dual-shadow components (rgb triples, composed below) - light source top-left, dark falls bottom-right.
        A pale base needs a soft shadow tone, so --sh-lo moves together with --paper. */
     --sh-hi:255,255,255; --sh-lo:172,177,184;
@@ -63,8 +65,9 @@
     --paper:#0B0B0C; --paper-dim:#161617; --card:#0B0B0C;
     --ink:#FFFFFF; --ink-soft:#B4B7BB; --line:rgba(255,255,255,0.14);
     --accent-soft:rgba(196,98,61,0.24); --sun-soft:rgba(207,151,73,0.24);
-    --ok-ink:#A9BC9C; --ok-soft:rgba(122,138,111,0.26); --gray:#7C8187; --gray-soft:rgba(180,183,187,0.2);
-    --danger:#CF5C4F; --danger-soft:rgba(207,92,79,0.24);
+    --ok-ink:#A9BC9C; --ok-soft:rgba(122,138,111,0.26); --gray-soft:rgba(180,183,187,0.2);
+    --danger:#C04B3E; --danger-soft:rgba(207,92,79,0.24);
+    --accent-ink:#E39A78; --sun-ink:#DDAE6A; --gray-ink:#B4B7BB; --danger-ink:#EE9A8F;
     --sh-hi:46,46,49; --sh-lo:0,0,0;
   }
   :root[data-theme="dark"] *{ scrollbar-color:rgba(255,255,255,0.28) transparent; }   /* the default thumb uses --sh-lo, invisible on black */
@@ -82,6 +85,7 @@
   .serif{ font-family:var(--font-display); font-weight:700; letter-spacing:-0.01em; }
   button{ font-family:inherit; cursor:pointer; }
   input, select, textarea{ font-family:inherit; }
+  ::placeholder{ color:var(--ink-soft); opacity:1; }
 
   /* ---- Layout: .app is a fixed 100vh so the rail never scrolls away, only .content scrolls ---- */
   .app{ display:flex; height:100vh; overflow:hidden; }
@@ -89,18 +93,18 @@
   .rail-profile-wrap{ position:relative; margin-bottom:18px; flex-shrink:0; }
   .rail-profile{ width:38px; height:38px; border-radius:50%; background:var(--paper-dim); box-shadow:var(--shadow-inset-sm); display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .rail-avatar-img{ width:100%; height:100%; object-fit:cover; }
-  .rail-avatar-fallback{ font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--accent); }
+  .rail-avatar-fallback{ font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--accent-ink); }
   .rail-nav-scroll{ width:100%; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; align-items:center; scrollbar-width:thin; }
   .sidebar.loading-lock .nav-item{ pointer-events:none; opacity:.4; }
   .nav-item{ position:relative; display:flex; align-items:center; justify-content:center; width:42px; height:42px; border-radius:16px; color:var(--ink-soft); background:none; border:none; margin-bottom:6px; flex-shrink:0; transition:box-shadow .3s ease-out, color .2s ease; }
   .nav-item:hover{ box-shadow:var(--shadow-inset-sm); color:var(--ink); }
-  .nav-item.active{ background:none; color:var(--accent); box-shadow:var(--shadow-inset-sm); }
+  .nav-item.active{ background:none; color:var(--accent-ink); box-shadow:var(--shadow-inset-sm); }
   .nav-icon{ width:20px; height:20px; flex-shrink:0; }
   .nav-tooltip{ position:fixed; transform:translateY(-50%) translateX(-4px); background:var(--ink); color:var(--paper); font-size:12px; font-weight:500; padding:6px 11px; border-radius:10px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s ease, transform .15s ease; z-index:400; box-shadow:0 8px 20px rgba(0,0,0,0.18); }
   .nav-item:hover .nav-tooltip{ opacity:1; transform:translateY(-50%) translateX(0); }
   .nav-item[data-group]:hover .nav-tooltip{ opacity:0; }   /* hovering a group opens its flyout in the same spot, and the flyout already shows the group's name */
-  .nav-count-badge.late, .nav-group-count.late{ background:var(--danger) !important; }
-  .nav-count-badge{ position:absolute; top:1px; right:1px; min-width:15px; height:15px; padding:0 3px; border-radius:100px; background:var(--sun); color:#fff; font-size:9px; font-weight:700; line-height:15px; text-align:center; border:2px solid var(--paper-dim); box-sizing:content-box; }
+  .nav-count-badge.late, .nav-group-count.late{ background:var(--danger) !important; color:#fff; }
+  .nav-count-badge{ position:absolute; top:1px; right:1px; min-width:15px; height:15px; padding:0 3px; border-radius:100px; background:var(--sun); color:var(--on-fill); font-size:10px; font-weight:700; line-height:15px; text-align:center; border:2px solid var(--paper-dim); box-sizing:content-box; }
   .rail-menu-wrap{ position:relative; flex-shrink:0; }
   .rail-menu-popover{ position:absolute; left:calc(100% + 12px); bottom:0; background:var(--card); border:none; border-radius:20px; box-shadow:var(--shadow-ext-hover), 0 20px 40px rgba(0,0,0,0.12); padding:14px; width:220px; z-index:400; flex-direction:column; gap:10px; }
   /* ---- Sidebar group flyout: a group button (e.g. "ซื้อขาย/โครงการ") reveals its real pages here ---- */
@@ -108,15 +112,15 @@
   .nav-group-title{ font-size:11px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; padding:6px 10px 4px; }
   .nav-group-item{ display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:12px; border:none; background:none; width:100%; text-align:left; cursor:pointer; font-size:13.5px; color:var(--ink); font-family:inherit; transition:box-shadow .2s ease; }
   .nav-group-item:hover{ box-shadow:var(--shadow-inset-sm); }
-  .nav-group-item.active{ background:var(--accent-soft); color:var(--accent); font-weight:600; }
+  .nav-group-item.active{ background:var(--accent-soft); color:var(--accent-ink); font-weight:600; }
   .nav-group-item svg{ width:18px; height:18px; flex-shrink:0; }
-  .nav-group-count{ margin-left:auto; min-width:15px; height:15px; padding:0 5px; border-radius:100px; background:var(--sun); color:#fff; font-size:10px; font-weight:700; line-height:15px; text-align:center; flex-shrink:0; }
+  .nav-group-count{ margin-left:auto; min-width:15px; height:15px; padding:0 5px; border-radius:100px; background:var(--sun); color:var(--on-fill); font-size:10px; font-weight:700; line-height:15px; text-align:center; flex-shrink:0; }
   .rail-menu-user{ display:flex; flex-direction:column; gap:5px; padding-bottom:10px; border-bottom:1px solid var(--line); font-size:12.5px; }
   .rail-menu-user .user-email{ color:var(--ink); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .rail-menu-row{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-soft); }
   .rail-menu-item{ display:flex; align-items:center; gap:8px; background:none; border:none; border-radius:12px; padding:9px 11px; font-size:12.5px; color:var(--ink); text-align:left; box-shadow:var(--shadow-ext-sm); transition:box-shadow .2s ease; }
   .rail-menu-item:hover{ box-shadow:var(--shadow-inset-sm); }
-  .rail-menu-danger{ color:var(--danger); }
+  .rail-menu-danger{ color:var(--danger-ink); }
   .rail-menu-danger:hover{ background:var(--danger-soft); box-shadow:var(--shadow-ext-sm); }
   .rail-menu-version{ text-align:center; font-size:11px; color:var(--ink-soft); }
   .sync-dot{ width:7px; height:7px; border-radius:50%; background:var(--accent); flex-shrink:0; }
@@ -129,6 +133,7 @@
   .topbar h1{ font-family:var(--font-display); font-weight:800; font-size:24px; letter-spacing:-0.02em; }
   .topbar-sub{ font-size:13px; color:var(--ink-soft); margin-top:4px; }
   .content{ padding:32px 36px; flex:1; overflow-y:auto; }
+  .note-toggle, .fold-toggle{ display:none; }   /* phone only, see the max-width:760px block */
   .mobile-menu-btn{ display:none; background:none; border:none; color:var(--ink); margin-right:10px; }
   .mobile-backdrop{ display:none; }
 
@@ -137,15 +142,15 @@
   .btn:active{ transform:translateY(1px); box-shadow:inset 4px 4px 8px rgba(0,0,0,.25), inset -4px -4px 8px rgba(255,255,255,.12); }
   .btn.outline{ background:var(--paper); color:var(--ink); }
   .btn.outline:active{ box-shadow:var(--shadow-inset); }
-  .btn.danger{ background:var(--paper); color:var(--danger); }
+  .btn.danger{ background:var(--paper); color:var(--danger-ink); }
   .btn.danger:active{ box-shadow:var(--shadow-inset); }
   .btn:disabled{ opacity:.5; cursor:not-allowed; box-shadow:none; transform:none; }
   .icon-btn{ height:32px; padding:0 14px; border-radius:9999px; border:none; background:var(--paper); color:var(--ink); font-size:12px; font-weight:500; white-space:nowrap; box-shadow:var(--shadow-ext-sm); transition:box-shadow .25s ease-out, color .2s ease, transform .15s ease; }
-  .icon-btn:hover{ color:var(--accent); box-shadow:var(--shadow-ext-hover); transform:translateY(-1px); }
+  .icon-btn:hover{ color:var(--accent-ink); box-shadow:var(--shadow-ext-hover); transform:translateY(-1px); }
   .icon-btn:active{ box-shadow:var(--shadow-inset-sm); transform:translateY(0); }
-  .icon-btn.delete-btn{ color:var(--danger); background:var(--danger-soft); box-shadow:none; }
-  .icon-btn.delete-btn:hover{ color:var(--danger); box-shadow:var(--shadow-ext-sm); transform:translateY(-1px); }
-  .icon-btn.pdf-btn{ color:var(--accent); background:var(--accent-soft); box-shadow:none; }
+  .icon-btn.delete-btn{ color:var(--danger-ink); background:var(--danger-soft); box-shadow:none; }
+  .icon-btn.delete-btn:hover{ color:var(--danger-ink); box-shadow:var(--shadow-ext-sm); transform:translateY(-1px); }
+  .icon-btn.pdf-btn{ color:var(--accent-ink); background:var(--accent-soft); box-shadow:none; }
   .icon-btn.pdf-btn:hover{ box-shadow:var(--shadow-ext-sm); transform:translateY(-1px); }
   .icon-btn:disabled, .icon-btn.delete-btn:disabled, .icon-btn.pdf-btn:disabled{ color:var(--ink-soft); background:var(--paper); box-shadow:none; opacity:.55; cursor:not-allowed; transform:none; }
   .icon-btn:disabled:hover{ color:var(--ink-soft); box-shadow:none; }
@@ -171,7 +176,7 @@
   .gate-icon{ width:56px; height:56px; border-radius:16px; background:linear-gradient(135deg, var(--accent), var(--accent-light)); display:flex; align-items:center; justify-content:center; color:#fff; margin:0 auto 22px; box-shadow:var(--shadow-ext-sm); }
   .gate h2{ font-family:var(--font-display); font-weight:800; font-size:25px; margin-bottom:8px; }
   .gate p{ color:var(--ink-soft); font-size:14px; }
-  .gate-form-error{ color:var(--danger); font-size:12.5px; min-height:18px; margin-bottom:8px; }
+  .gate-form-error{ color:var(--danger-ink); font-size:12.5px; min-height:18px; margin-bottom:8px; }
   .gate-submit-btn{ width:100%; padding:12px 18px; font-size:14px; }
   .gate-footer{ margin-top:22px; padding-top:18px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px; font-size:13px; }
 
@@ -229,32 +234,32 @@
   .subtabs{ display:inline-flex; gap:4px; flex-wrap:wrap; margin-bottom:16px; background:var(--paper); padding:5px; border-radius:100px; box-shadow:var(--shadow-inset-sm); }
   .subtab-item{ padding:9px 18px; border-radius:100px; border:none; background:transparent; color:var(--ink-soft); font-size:13.5px; font-weight:500; box-shadow:none; transition:box-shadow .2s ease, color .2s ease, background .2s ease; }
   .subtab-item:hover{ color:var(--ink); }
-  .subtab-item.active{ background:var(--paper); box-shadow:var(--shadow-ext-sm); color:var(--accent); font-weight:600; }
+  .subtab-item.active{ background:var(--paper); box-shadow:var(--shadow-ext-sm); color:var(--accent-ink); font-weight:600; }
 
   /* ---- Status badges: pending=orange, active=green, ended=gray ---- */
   .badge{ display:inline-block; padding:3px 10px; border-radius:100px; font-size:11.5px; font-weight:500; white-space:nowrap; }
-  .badge.pending{ background:var(--sun-soft); color:var(--sun); }
+  .badge.pending{ background:var(--sun-soft); color:var(--sun-ink); }
   .badge.active, .badge.ok{ background:var(--ok-soft); color:var(--ok-ink); }
-  .badge.ended, .badge.none{ background:var(--gray-soft); color:var(--gray); }
-  .badge.soon{ background:var(--sun-soft); color:var(--sun); }
-  .badge.expired{ background:var(--danger-soft); color:var(--danger); }
-  .badge.role-admin{ background:var(--accent-soft); color:var(--accent); }
-  .badge.role-user{ background:var(--gray-soft); color:var(--gray); }
+  .badge.ended, .badge.none{ background:var(--gray-soft); color:var(--gray-ink); }
+  .badge.soon{ background:var(--sun-soft); color:var(--sun-ink); }
+  .badge.expired{ background:var(--danger-soft); color:var(--danger-ink); }
+  .badge.role-admin{ background:var(--accent-soft); color:var(--accent-ink); }
+  .badge.role-user{ background:var(--gray-soft); color:var(--gray-ink); }
 
   /* ---- Dashboard ---- */
   .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
   .stat-card{ background:var(--card); border:none; border-radius:32px; padding:20px; box-shadow:var(--shadow-ext); transition:transform .25s ease-out, box-shadow .25s ease-out; }
   .stat-card.clickable{ cursor:pointer; }
   .stat-card.clickable:hover{ transform:translateY(-2px); box-shadow:var(--shadow-ext-hover); }
-  .stat-card.filled{ border:none; color:#fff; box-shadow:8px 8px 20px rgba(0,0,0,0.15); }
+  .stat-card.filled{ border:none; color:var(--on-fill); box-shadow:8px 8px 20px rgba(0,0,0,0.15); }
   .stat-card.filled.pending{ background:var(--sun); }
   .stat-card.filled.active{ background:var(--ok); }
   .stat-card.filled.ended{ background:var(--gray); }
   .stat-label{ font-size:12.5px; color:var(--ink-soft); margin-bottom:8px; }
-  .stat-card.filled .stat-label{ color:rgba(255,255,255,.9); }
+  .stat-card.filled .stat-label{ color:var(--on-fill); }
   .stat-value{ font-family:var(--font-display); font-size:32px; font-weight:800; line-height:1.1; }
   .stat-sub{ font-size:12px; margin-top:6px; color:var(--ink-soft); }
-  .stat-card.filled .stat-sub{ color:rgba(255,255,255,.85); }
+  .stat-card.filled .stat-sub{ color:var(--on-fill); }
   .alert-banner{ display:flex; flex-direction:column; gap:4px; background:var(--sun-soft); color:var(--ink); border-left:4px solid var(--sun); border-radius:12px; padding:12px 16px; margin-bottom:20px; font-size:13px; }
   .split-legend{ display:flex; flex-direction:column; gap:12px; font-size:13px; color:var(--ink-soft); justify-content:center; }
   .split-legend i{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; flex-shrink:0; }
@@ -272,14 +277,14 @@
   .dash-bar{ width:16px; border-radius:100px; background:var(--paper-dim); box-shadow:var(--shadow-inset-sm); min-height:8px; transition:height .4s ease, background .2s ease, box-shadow .2s ease; }
   .dash-bar-col.current .dash-bar{ background:var(--accent); box-shadow:var(--shadow-ext-sm); }
   .dash-bar-label{ font-size:11px; color:var(--ink-soft); white-space:nowrap; }
-  .dash-bar-col.current .dash-bar-label{ color:var(--accent); font-weight:700; }
+  .dash-bar-col.current .dash-bar-label{ color:var(--accent-ink); font-weight:700; }
   .dash-cols{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
   .dash-col{ background:var(--card); border:none; border-radius:32px; padding:18px; box-shadow:var(--shadow-ext); border-top:4px solid var(--gray); }
   .dash-col.pending{ border-top-color:var(--sun); } .dash-col.active{ border-top-color:var(--ok); }
   .dash-col h4{ font-size:14px; font-weight:700; margin-bottom:12px; display:flex; justify-content:space-between; }
   .dash-item{ padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
   .dash-item:last-child{ border-bottom:none; }
-  .dash-item:hover .dash-item-name{ color:var(--accent); }
+  .dash-item:hover .dash-item-name{ color:var(--accent-ink); }
   .dash-item-name{ font-size:13.5px; font-weight:500; }
   .dash-empty{ font-size:12.5px; color:var(--ink-soft); padding:10px 0; }
 
@@ -292,7 +297,7 @@
   .logo-upload{ display:flex; align-items:center; gap:14px; }
 
   /* ---- Project items editor ---- */
-  .items-table .over{ color:var(--danger); }
+  .items-table .over{ color:var(--danger-ink); }
   .items-table td select + select{ margin-top:4px; }
   .items-table input{ width:100%; min-width:70px; height:32px; padding:4px 8px; border:none; border-radius:10px; background:var(--paper); color:var(--ink); font-size:13px; box-shadow:var(--shadow-inset-sm); }
   .items-table input:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent-soft); }
@@ -348,7 +353,7 @@
   .gantt .g-cell.m-start{ box-shadow:inset 2px 0 0 var(--line); }
   .gantt .g-cell.on{ box-shadow:none; }
   .gantt .today{ background:var(--accent-soft); }
-  .gantt thead th.today{ color:var(--accent); font-weight:700; }
+  .gantt thead th.today{ color:var(--accent-ink); font-weight:700; }
   .g-bar{ height:16px; }
   .g-bar.first{ border-radius:8px 0 0 8px; } .g-bar.last{ border-radius:0 8px 8px 0; } .g-bar.first.last{ border-radius:8px; }
   tr.g-topic .g-bar{ height:18px; }
@@ -363,7 +368,7 @@
   body.plan-dragging{ user-select:none; cursor:grabbing; }
   .g-prog-bar{ display:inline-block; width:34px; height:5px; border-radius:3px; background:var(--paper-dim); vertical-align:middle; margin-left:6px; overflow:hidden; }
   .g-prog-bar i{ display:block; height:100%; background:var(--ok); }
-  .badge.doing{ background:var(--accent-soft); color:var(--accent); }
+  .badge.doing{ background:var(--accent-soft); color:var(--accent-ink); }
   #planDragTip{ position:fixed; z-index:950; background:var(--ink); color:var(--paper); font-size:12px; padding:5px 10px; border-radius:8px; pointer-events:none; white-space:nowrap; display:none; }
   .plan-cards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px; }
   .plan-card{ background:var(--card); border:none; border-radius:24px; padding:18px; cursor:pointer; display:flex; flex-direction:column; gap:8px; box-shadow:var(--shadow-ext); transition:transform .25s ease-out, box-shadow .25s ease-out; }
@@ -412,8 +417,8 @@
   .pager-size select{ height:32px; padding:0 10px; border:none; border-radius:100px; background:var(--paper); color:var(--ink); font-size:12.5px; cursor:pointer; box-shadow:var(--shadow-inset-sm); }
   .pager-pages{ display:flex; gap:6px; align-items:center; }
   .page-btn{ min-width:32px; height:32px; padding:0 10px; border-radius:100px; border:none; background:var(--paper); color:var(--ink); font-size:12.5px; font-weight:500; box-shadow:var(--shadow-ext-sm); transition:box-shadow .2s ease, color .2s ease; }
-  .page-btn:hover:not(:disabled){ color:var(--accent); box-shadow:var(--shadow-ext-hover); }
-  .page-btn.active{ background:var(--paper); box-shadow:var(--shadow-inset-sm); color:var(--accent); }
+  .page-btn:hover:not(:disabled){ color:var(--accent-ink); box-shadow:var(--shadow-ext-hover); }
+  .page-btn.active{ background:var(--paper); box-shadow:var(--shadow-inset-sm); color:var(--accent-ink); }
   .page-btn:disabled{ opacity:.4; cursor:default; box-shadow:none; }
   /* ---- Catalog: postcards + online PDF viewer ---- */
   .postcard-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:22px; }
@@ -422,7 +427,7 @@
   .pc-img{ position:relative; aspect-ratio:3/4; border-radius:12px; overflow:hidden; background:var(--paper-dim); box-shadow:var(--shadow-inset-sm); }
   .pc-img img{ width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
   .pc-badge{ position:absolute; right:8px; top:8px; background:rgba(20,24,34,.78); color:#fff; font-size:11px; padding:2px 9px; border-radius:100px; }
-  .pc-sample{ position:absolute; left:8px; top:8px; background:var(--sun); color:#fff; font-size:11px; padding:2px 9px; border-radius:100px; font-weight:600; }
+  .pc-sample{ position:absolute; left:8px; top:8px; background:var(--sun); color:var(--on-fill); font-size:11px; padding:2px 9px; border-radius:100px; font-weight:600; }
   /* ---- Photo sets (equipment / installation handover photos) ---- */
   .photo-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px; margin-top:12px; }
   .photo-item{ position:relative; border-radius:14px; overflow:hidden; background:var(--paper-dim); box-shadow:var(--shadow-inset-sm); aspect-ratio:1/1; }
@@ -446,7 +451,7 @@
   .pdf-loading{ text-align:center; color:var(--ink-soft); padding:60px 0; }
   .docno{ font-family:ui-monospace,Consolas,monospace; font-size:12px; background:var(--paper-dim); padding:2px 7px; border-radius:6px; white-space:nowrap; color:var(--ink); box-shadow:var(--shadow-inset-sm); }
   .company-name-link{ font-weight:600; color:var(--ink); text-decoration:none; }
-  .company-name-link:hover{ color:var(--accent); text-decoration:underline; }
+  .company-name-link:hover{ color:var(--accent-ink); text-decoration:underline; }
   .dash-job-bar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
 
   /* ---- Warehouse ---- */
@@ -456,15 +461,15 @@
   .type-row select{ flex:1; }
   .type-new{ display:flex; gap:6px; margin-top:8px; }
   .type-new input{ flex:1; }
-  .serial-note{ font-size:12px; color:var(--sun); margin:4px 0 0; }
+  .serial-note{ font-size:12px; color:var(--sun-ink); margin:4px 0 0; }
   .serial-row{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
   .serial-row .serial-no{ width:26px; font-size:12px; color:var(--ink-soft); text-align:right; flex-shrink:0; }
   .serial-row input{ flex:1; }
-  .serial-add-btn{ width:34px; height:34px; border-radius:50%; border:none; background:var(--paper); box-shadow:var(--shadow-ext-sm); color:var(--accent); font-size:20px; line-height:1; transition:box-shadow .2s ease, background .2s ease, color .2s ease; }
+  .serial-add-btn{ width:34px; height:34px; border-radius:50%; border:none; background:var(--paper); box-shadow:var(--shadow-ext-sm); color:var(--accent-ink); font-size:20px; line-height:1; transition:box-shadow .2s ease, background .2s ease, color .2s ease; }
   .serial-add-btn:hover{ background:var(--accent); color:#fff; box-shadow:var(--shadow-ext-hover); }
 
   /* ---- Users ---- */
-  .user-avatar{ display:flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; font-size:13px; font-weight:600; background:var(--paper-dim); box-shadow:var(--shadow-inset-sm); color:var(--accent); overflow:hidden; cursor:pointer; }
+  .user-avatar{ display:flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; font-size:13px; font-weight:600; background:var(--paper-dim); box-shadow:var(--shadow-inset-sm); color:var(--accent-ink); overflow:hidden; cursor:pointer; }
   .user-avatar img{ width:100%; height:100%; object-fit:cover; }
 
   /* ====== ปฏิทิน (Calendar): now folded into the same Neumorphism system + warm palette as the rest of the app (it used to be
@@ -483,7 +488,7 @@
   @media (max-width:760px){ .cal-root{ margin:-20px -16px; height:calc(100% + 40px); } }
   .cal-topbar{ position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:18px 32px; background:var(--paper); box-shadow:0 6px 16px rgba(var(--sh-lo),0.18); }
   .cal-brand{ display:flex; align-items:center; gap:10px; margin-right:6px; }
-  .cal-mark{ width:34px; height:34px; border-radius:12px; border:none; background:var(--paper); box-shadow:var(--shadow-ext-sm); color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; padding:0; transition:box-shadow .2s ease; }
+  .cal-mark{ width:34px; height:34px; border-radius:12px; border:none; background:var(--paper); box-shadow:var(--shadow-ext-sm); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; flex-shrink:0; padding:0; transition:box-shadow .2s ease; }
   .cal-mark:hover{ box-shadow:var(--shadow-ext-hover); }
   .cal-mark svg{ width:18px; height:18px; pointer-events:none; }
   .cal-title{ font-family:var(--font-display); font-size:19px; font-weight:700; color:var(--ink); white-space:nowrap; }
@@ -492,10 +497,10 @@
   .cal-pill-btn:hover{ box-shadow:var(--shadow-ext-hover); }
   .cal-icon-btn{ width:32px; height:32px; border-radius:50%; border:none; background:var(--paper); box-shadow:var(--shadow-ext-sm); color:var(--ink); font-size:16px; line-height:1; display:flex; align-items:center; justify-content:center; transition:box-shadow .2s ease; }
   .cal-icon-btn.sm{ width:24px; height:24px; font-size:13px; }
-  .cal-icon-btn:hover{ box-shadow:var(--shadow-ext-hover); color:var(--accent); }
+  .cal-icon-btn:hover{ box-shadow:var(--shadow-ext-hover); color:var(--accent-ink); }
   .cal-switch{ display:inline-flex; gap:2px; background:var(--paper); box-shadow:var(--shadow-inset-sm); padding:3px; border-radius:100px; margin-left:4px; }
   .cal-switch-item{ padding:7px 14px; border-radius:100px; border:none; background:transparent; color:var(--ink-soft); font-size:12.5px; font-weight:600; box-shadow:none; transition:box-shadow .2s ease, color .2s ease; }
-  .cal-switch-item.active{ background:var(--paper); color:var(--accent); box-shadow:var(--shadow-ext-sm); }
+  .cal-switch-item.active{ background:var(--paper); color:var(--accent-ink); box-shadow:var(--shadow-ext-sm); }
   .cal-search{ height:34px; padding:0 14px; border-radius:100px; border:none; background:var(--paper); box-shadow:var(--shadow-inset-sm); color:var(--ink); font-size:12.5px; width:170px; }
   .cal-search::placeholder{ color:var(--ink-soft); }
   .cal-search:focus{ outline:none; box-shadow:var(--shadow-inset); }
@@ -530,10 +535,10 @@
   .cal-chip:hover{ box-shadow:var(--shadow-ext-hover); transform:translateY(-1px); }
   .cal-chip .t{ font-size:12px; font-weight:700; line-height:1.3; display:block; }
   .cal-chip .m{ font-size:10.5px; opacity:.8; line-height:1.3; display:block; margin-top:1px; }
-  .cal-chip.cat-sale{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .cal-chip.cat-sale{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent-ink); }
   .cal-chip.cat-project{ background:var(--cal-blue-tint); border-color:var(--cal-blue); color:var(--cal-blue-ink); }
   .cal-chip.cat-plan{ background:var(--ok-soft); border-color:var(--ok); color:var(--ok-ink); }
-  .cal-chip.cat-delivery{ background:var(--sun-soft); border-color:var(--sun); color:var(--sun); }
+  .cal-chip.cat-delivery{ background:var(--sun-soft); border-color:var(--sun); color:var(--sun-ink); }
   .cal-chip.cat-appointment{ background:var(--cal-plum-tint); border-color:var(--cal-plum); color:var(--cal-plum-ink); }
   .cal-chip.cat-cases{ background:var(--cal-teal-tint); border-color:var(--cal-teal); color:var(--cal-teal-ink); }
   :root[data-theme="dark"] .cal-root{ --cal-teal-ink:#8CC7CE; --cal-blue-ink:#B3C3D5; --cal-plum-ink:#E0A9BB; }
@@ -545,13 +550,13 @@
   .cal-month-cell{ min-height:104px; min-width:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:6px; }
   .cal-month-cell.other-month{ background:rgba(var(--sh-lo),0.06); }
   .cal-month-date{ font-family:var(--font-display); font-size:13px; font-weight:700; color:var(--ink); width:22px; height:22px; display:flex; align-items:center; justify-content:center; border-radius:50%; margin-bottom:4px; }
-  .cal-month-cell.other-month .cal-month-date{ color:var(--ink-soft); opacity:.5; }
+  .cal-month-cell.other-month .cal-month-date{ color:var(--ink-soft); font-weight:400; }
   .cal-month-cell.today .cal-month-date{ background:var(--accent); color:#fff; }
   .cal-chip-mini{ font-size:10px; font-weight:600; padding:2px 6px; border-radius:5px; border-left:2px solid; margin-bottom:2px; display:block; width:100%; text-align:left; border-top:none; border-right:none; border-bottom:none; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .cal-chip-mini.cat-sale{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .cal-chip-mini.cat-sale{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent-ink); }
   .cal-chip-mini.cat-project{ background:var(--cal-blue-tint); border-color:var(--cal-blue); color:var(--cal-blue-ink); }
   .cal-chip-mini.cat-plan{ background:var(--ok-soft); border-color:var(--ok); color:var(--ok-ink); }
-  .cal-chip-mini.cat-delivery{ background:var(--sun-soft); border-color:var(--sun); color:var(--sun); }
+  .cal-chip-mini.cat-delivery{ background:var(--sun-soft); border-color:var(--sun); color:var(--sun-ink); }
   .cal-chip-mini.cat-appointment{ background:var(--cal-plum-tint); border-color:var(--cal-plum); color:var(--cal-plum-ink); }
   .cal-chip-mini.cat-cases{ background:var(--cal-teal-tint); border-color:var(--cal-teal); color:var(--cal-teal-ink); }
   .cal-chip-mini.late{ background:var(--danger); border-color:var(--danger); color:#fff; }
@@ -595,7 +600,7 @@
     .pr-items tr{ page-break-inside:avoid; }
     .pr-items .c{ text-align:center; }
     .pr-items .pr-name{ font-weight:700; }
-    #printArea{ --card:#fff; --paper:#fff; --paper-dim:#eee; --ink:#000; --ink-soft:#444; --line:#bbb; --accent:#1d4ed8; --accent-soft:#dbeafe; --ok:#16a34a; --ok-ink:#166534; --ok-soft:#dcfce7; --danger:#dc2626; --danger-soft:#fee2e2; --gray:#6b7280; --gray-soft:#e5e7eb; }
+    #printArea{ --card:#fff; --paper:#fff; --paper-dim:#eee; --ink:#000; --ink-soft:#444; --line:#bbb; --accent:#1d4ed8; --accent-soft:#dbeafe; --ok:#16a34a; --ok-ink:#166534; --ok-soft:#dcfce7; --danger:#dc2626; --danger-soft:#fee2e2; --gray:#6b7280; --gray-soft:#e5e7eb; --accent-ink:#1d4ed8; --sun-ink:#7F5510; --gray-ink:#4b5563; --danger-ink:#b91c1c; }
     #printArea *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .plan-scroll{ overflow:visible; border:none; border-radius:0; }
     #printArea .gantt{ width:100%; table-layout:fixed; border-collapse:collapse; font-size:11pt; line-height:1.2; }
@@ -699,9 +704,9 @@
     .dash-widgets-row{ grid-template-columns:1fr; }
   }
   @media (max-width:760px){
-    .content{ padding:20px 16px; } .topbar{ padding:16px; }
+    .content{ padding:20px 16px; }
     .form-grid{ grid-template-columns:1fr; }
-    .mobile-menu-btn{ display:block; }
+    .mobile-menu-btn{ display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:0 6px 0 -8px; flex-shrink:0; }
     .sidebar{ position:fixed; z-index:700; top:0; bottom:0; left:0; transform:translateX(-100%); transition:transform .25s ease; }
     .sidebar.open{ transform:translateX(0); }
     .mobile-backdrop.show{ display:block; position:fixed; inset:0; background:rgba(20,24,34,.4); z-index:650; }
@@ -718,6 +723,28 @@
     table.m-cards td .row-actions{ flex-wrap:wrap; justify-content:flex-end; }
     table.m-cards td > div:not(.row-actions){ text-align:right; min-width:0; }
     #targetUserFilter{ display:none !important; }
+  }
+  @media screen and (max-width:760px){   /* screen only: a printed A4 page is narrower than 760px too */
+    .topbar{ padding:10px 16px; } .topbar-sub{ display:none; }
+    /* touch: 44px targets, and 16px text in every input because iOS zooms the page in on anything smaller */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea{ font-size:16px !important; min-height:44px; }
+    .field .date-edit-wrap .date-display{ font-size:16px; }
+    .btn, .icon-btn, .page-btn, .subtab-item, .cal-pill-btn, .cal-switch-item, .cal-new-btn, .nav-group-item, .rail-menu-item{ min-height:44px; }
+    .page-btn, .icon-btn, .cal-icon-btn, .cal-mark, .serial-add-btn, .nav-item{ min-width:44px; min-height:44px; }
+    .photo-item .icon-btn{ min-height:36px; }
+    .cal-topbar{ gap:8px 6px; } .cal-brand{ gap:6px; margin-right:0; } .cal-title{ font-size:17px; } .cal-pill-btn{ padding:0 12px; }   /* month, today and both arrows on one line */
+    /* the list comes first: the page's explanation and the secondary filters/actions fold away behind a button each */
+    .panel{ padding:18px 16px; } .panel-head{ margin-bottom:14px; }
+    .note-toggle{ display:inline-flex; align-items:center; min-height:44px; padding:0 8px; border:none; background:none; color:var(--accent-ink); font-size:13.5px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+    .note-toggle[aria-expanded="false"] ~ .panel-note.help, .panel-head:has(.note-toggle[aria-expanded="false"]) ~ .panel-note.help{ display:none; }
+    .panel-note{ margin-top:0; }
+    .filter-bar{ width:100%; }
+    .filter-bar > input[type="text"]{ flex:1 1 100%; width:100% !important; }
+    .filter-bar > select{ flex:1 1 40%; min-width:0; } .filter-bar > .btn{ flex:1 1 auto; padding-left:14px; padding-right:14px; }
+    .fold-toggle{ display:block; }
+    .filter-bar.fold:not(.open) > select, .filter-bar.fold:not(.open) > .btn.outline:not(.fold-toggle){ display:none !important; }
+    .stat-grid{ gap:12px; margin-bottom:16px; } .stat-card{ padding:12px 14px; border-radius:22px; }
+    .stat-label{ margin-bottom:2px; } .stat-value{ font-size:26px; } .stat-sub{ margin-top:2px; }
   }
 </style>
 </head>
@@ -837,7 +864,7 @@
             <button type="submit" class="btn gate-submit-btn" id="authSubmitBtn">เข้าสู่ระบบ</button>
           </form>
           <div class="gate-footer">
-            <span><span id="authToggleText">ยังไม่มีบัญชี?</span> <a href="#" id="authToggleLink" style="color:var(--accent); font-weight:500;">สร้างบัญชีใหม่</a></span>
+            <span><span id="authToggleText">ยังไม่มีบัญชี?</span> <a href="#" id="authToggleLink" style="color:var(--accent-ink); font-weight:500;">สร้างบัญชีใหม่</a></span>
             <a href="#" id="authForgotLink" style="color:var(--ink-soft);">ลืมรหัสผ่าน?</a>
           </div>
         </div>
@@ -931,18 +958,20 @@
         <div class="panel">
           <div class="panel-head">
             <h3>ซื้อขายทั้งหมด <span class="count-pill" id="salesCount"></span></h3>
-            <div class="filter-bar">
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="salesHelp">วิธีใช้</button>
+            <div class="filter-bar fold">
               <input type="text" id="salesSearch" class="filter-control" placeholder="ค้นหาเลขที่เอกสาร, ชื่องาน, ลูกค้า, เลขที่ PO" style="width:250px;">
               <select id="salesStatusFilter" class="filter-control">
                 <option value="all">ทุกสถานะ</option>
                 <option value="pending">รอดำเนินการ</option><option value="active">กำลังดำเนินการ</option><option value="ended">ดำเนินการแล้ว</option>
               </select>
               <button class="btn" id="salesCreateBtn" type="button">+ เพิ่มการซื้อขาย</button>
+              <button class="btn outline fold-toggle" type="button" aria-expanded="false"><span>ตัวกรอง / อื่น ๆ</span><span class="fold-count"></span></button>
               <button class="btn outline" type="button" id="salesExportBtn">ส่งออก Excel</button>
               <button class="btn outline" type="button" id="salesClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note"><b>ซื้อขาย</b> — สถานะดูจากรายการสินค้าแต่ละบรรทัด: ยังไม่มีรายการที่ดำเนินการ = รอดำเนินการ, ดำเนินการบางส่วน = กำลังดำเนินการ, ครบทุกรายการ = ดำเนินการแล้ว · เลือกสินค้าจากโกดัง เมื่อบันทึกเป็น "ดำเนินการแล้ว" ระบบตัดจำนวนและ Serial ออกจากโกดังให้ · ช่อง "สถานะงาน" ติ๊กเองไม่ได้ ระบบติ๊กให้เมื่อแนบรูปภาพจริงเท่านั้น (เว้นว่างถ้ารายการนี้ไม่ได้เลือกชุดรูปนั้นตอนสร้าง) · กด ⚙ ที่หัวตารางเพื่อเลือกว่าจะแสดงคอลัมน์ไหนบ้าง (มีผลเฉพาะเบราว์เซอร์นี้)</p>
+          <p class="panel-note help" id="salesHelp"><b>ซื้อขาย</b> — สถานะดูจากรายการสินค้าแต่ละบรรทัด: ยังไม่มีรายการที่ดำเนินการ = รอดำเนินการ, ดำเนินการบางส่วน = กำลังดำเนินการ, ครบทุกรายการ = ดำเนินการแล้ว · เลือกสินค้าจากโกดัง เมื่อบันทึกเป็น "ดำเนินการแล้ว" ระบบตัดจำนวนและ Serial ออกจากโกดังให้ · ช่อง "สถานะงาน" ติ๊กเองไม่ได้ ระบบติ๊กให้เมื่อแนบรูปภาพจริงเท่านั้น (เว้นว่างถ้ารายการนี้ไม่ได้เลือกชุดรูปนั้นตอนสร้าง) · กด ⚙ ที่หัวตารางเพื่อเลือกว่าจะแสดงคอลัมน์ไหนบ้าง (มีผลเฉพาะเบราว์เซอร์นี้)</p>
           <div class="table-scroll"><table class="m-cards" id="salesTable">
             <thead>
               <tr>
@@ -966,7 +995,8 @@
         <div class="panel">
           <div class="panel-head">
             <h3>โครงการทั้งหมด <span class="count-pill" id="projectsCount"></span></h3>
-            <div class="filter-bar">
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="projectsHelp">วิธีใช้</button>
+            <div class="filter-bar fold">
               <input type="text" id="projectsSearch" class="filter-control" placeholder="ค้นหาเลขที่เอกสาร, ชื่อโครงการ, ลูกค้า, เลขที่สัญญา, เลขที่ PO" style="width:250px;">
               <select id="projectsStatusFilter" class="filter-control">
                 <option value="all">ทุกสถานะ</option>
@@ -976,12 +1006,13 @@
                 <option value="all">ทั้งหมด</option>
               </select>
               <button class="btn" id="projectsCreateBtn" type="button">+ เพิ่มโครงการ</button>
+              <button class="btn outline fold-toggle" type="button" aria-expanded="false"><span>ตัวกรอง / อื่น ๆ</span><span class="fold-count"></span></button>
               <button class="btn outline" type="button" id="projectsExportBtn">ส่งออก Excel</button>
               <button class="btn outline" type="button" id="projectsAddSampleBtn" style="display:none;">+ เพิ่มข้อมูลตัวอย่าง (ชุดเต็ม)</button>
               <button class="btn outline" type="button" id="projectsClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note"><b>โครงการ</b> — สถานะคำนวณอัตโนมัติ: ก่อนวันเซ็นสัญญา หรือยังไม่ได้ระบุข้อมูลใน Action Plan = รอดำเนินการ, อยู่ในช่วงสัญญาและมีแผนแล้ว = กำลังดำเนินการ, หลังวันสิ้นสุด = สิ้นสุดสัญญาโครงการ · เลือกอุปกรณ์จากโกดังเหมือนการซื้อขาย และกด "แผนงาน" เพื่อวางขั้นตอนใน Action Plan · ตัวกรอง "งวดงาน" อ้างอิงจากงวดที่ยังไม่ได้ส่ง (หรืองวดสุดท้ายถ้าส่งครบแล้ว) ของแต่ละโครงการ · ช่อง "สถานะงาน" ติ๊กเองไม่ได้ ระบบติ๊กให้เมื่อบันทึกแผนดำเนินงาน/รูปภาพจริงเท่านั้น · กด ⚙ ที่หัวตารางเพื่อเลือกว่าจะแสดงคอลัมน์ไหนบ้าง (มีผลเฉพาะเบราว์เซอร์นี้)</p>
+          <p class="panel-note help" id="projectsHelp"><b>โครงการ</b> — สถานะคำนวณอัตโนมัติ: ก่อนวันเซ็นสัญญา หรือยังไม่ได้ระบุข้อมูลใน Action Plan = รอดำเนินการ, อยู่ในช่วงสัญญาและมีแผนแล้ว = กำลังดำเนินการ, หลังวันสิ้นสุด = สิ้นสุดสัญญาโครงการ · เลือกอุปกรณ์จากโกดังเหมือนการซื้อขาย และกด "แผนงาน" เพื่อวางขั้นตอนใน Action Plan · ตัวกรอง "งวดงาน" อ้างอิงจากงวดที่ยังไม่ได้ส่ง (หรืองวดสุดท้ายถ้าส่งครบแล้ว) ของแต่ละโครงการ · ช่อง "สถานะงาน" ติ๊กเองไม่ได้ ระบบติ๊กให้เมื่อบันทึกแผนดำเนินงาน/รูปภาพจริงเท่านั้น · กด ⚙ ที่หัวตารางเพื่อเลือกว่าจะแสดงคอลัมน์ไหนบ้าง (มีผลเฉพาะเบราว์เซอร์นี้)</p>
           <div class="table-scroll"><table class="m-cards" id="projectsTable">
             <thead>
               <tr>
@@ -1090,7 +1121,8 @@
         <div class="panel">
           <div class="panel-head">
             <h3>การรับประกันและสถานที่ติดตั้ง <span class="count-pill" id="equipmentCount"></span></h3>
-            <div class="filter-bar">
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="equipmentHelp">วิธีใช้</button>
+            <div class="filter-bar fold">
               <input type="text" id="equipmentSearch" class="filter-control" placeholder="ค้นหาเลขที่เอกสาร, ชื่อ, ลูกค้า, สถานที่" style="width:230px;">
               <select id="equipmentTypeFilter" class="filter-control">
                 <option value="all">ทุกประเภทงาน</option>
@@ -1104,11 +1136,12 @@
                 <option value="expired">หมดประกัน</option>
                 <option value="none">ไม่มีประกัน</option>
               </select>
+              <button class="btn outline fold-toggle" type="button" aria-expanded="false"><span>ตัวกรอง / อื่น ๆ</span><span class="fold-count"></span></button>
               <button class="btn outline" type="button" id="equipmentExportBtn">ส่งออก Excel</button>
               <button class="btn outline" type="button" id="equipmentClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note">ข้อมูลมาจากช่อง "สถานที่" และ "การรับประกัน (เดือน)" ในฟอร์มเพิ่มรายการ — โครงการนับจากวันที่สิ้นสุดโครงการ, ซื้อขายนับจากวันที่สั่งซื้อ</p>
+          <p class="panel-note help" id="equipmentHelp">ข้อมูลมาจากช่อง "สถานที่" และ "การรับประกัน (เดือน)" ในฟอร์มเพิ่มรายการ — โครงการนับจากวันที่สิ้นสุดโครงการ, ซื้อขายนับจากวันที่สั่งซื้อ</p>
           <div class="table-scroll"><table class="m-cards">
             <thead><tr><th>เลขที่เอกสาร</th><th>ซื้อขาย/โครงการ · ลูกค้า</th><th>ประเภท</th><th>สถานที่ติดตั้ง / ส่งสินค้า</th><th>เริ่มรับประกัน</th><th>ประกัน (เดือน)</th><th>หมดประกัน</th><th>สถานะ</th></tr></thead>
             <tbody id="equipmentBody"></tbody>
@@ -1122,7 +1155,8 @@
         <div class="panel">
           <div class="panel-head">
             <h3>โกดังสินค้า <span class="count-pill" id="warehouseCount"></span></h3>
-            <div class="filter-bar">
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="warehouseHelp">วิธีใช้</button>
+            <div class="filter-bar fold">
               <input type="text" id="warehouseSearch" class="filter-control" placeholder="ค้นหา Part, ชื่ออุปกรณ์, Serial Number" style="width:260px;">
               <select id="warehouseBrandFilter" class="filter-control"><option value="all">ทุกยี่ห้อ</option></select>
               <select id="warehouseTypeFilter" class="filter-control"><option value="all">ทุกประเภท</option></select>
@@ -1132,12 +1166,13 @@
                 <option value="desc">จำนวนในโกดัง: มาก → น้อย</option>
               </select>
               <button class="btn" id="warehouseCreateBtn" type="button">+ เพิ่มอุปกรณ์</button>
+              <button class="btn outline fold-toggle" type="button" aria-expanded="false"><span>ตัวกรอง / อื่น ๆ</span><span class="fold-count"></span></button>
               <button class="btn outline" type="button" id="warehouseExportBtn">ส่งออก Excel</button>
               <button class="btn outline" type="button" id="warehouseAddSampleBtn" style="display:none;">+ เพิ่มข้อมูลตัวอย่าง (5 รายการ)</button>
               <button class="btn outline" type="button" id="warehouseClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note">กดที่รายการอุปกรณ์เพื่อดู Serial Number และประวัติการเบิก/คืน (เบิกไปซื้อขาย/โครงการไหน) — การเรียงตามจำนวนดูจากจำนวนที่เหลืออยู่ในโกดังเท่านั้น · "เพิ่มข้อมูลตัวอย่าง" (เฉพาะผู้ดูแลระบบ) เพิ่มกล้องวงจรปิด 3 รายการและสวิตช์ 2 รายการ แท็กเป็นข้อมูลตัวอย่าง ลบทีเดียวได้ที่ถังขยะ ("ลบข้อมูลตัวอย่างทั้งหมด") หรือลบทีละรายการตามปกติ</p>
+          <p class="panel-note help" id="warehouseHelp">กดที่รายการอุปกรณ์เพื่อดู Serial Number และประวัติการเบิก/คืน (เบิกไปซื้อขาย/โครงการไหน) — การเรียงตามจำนวนดูจากจำนวนที่เหลืออยู่ในโกดังเท่านั้น · "เพิ่มข้อมูลตัวอย่าง" (เฉพาะผู้ดูแลระบบ) เพิ่มกล้องวงจรปิด 3 รายการและสวิตช์ 2 รายการ แท็กเป็นข้อมูลตัวอย่าง ลบทีเดียวได้ที่ถังขยะ ("ลบข้อมูลตัวอย่างทั้งหมด") หรือลบทีละรายการตามปกติ</p>
           <div class="table-scroll"><table class="m-cards">
             <thead><tr><th>Part</th><th>ยี่ห้อ</th><th>ประเภท</th><th>ชื่ออุปกรณ์</th><th>จำนวนอุปกรณ์</th><th>หมายเหตุ</th><th></th></tr></thead>
             <tbody id="warehouseBody"></tbody>
@@ -1152,16 +1187,18 @@
         <div class="panel">
           <div class="panel-head">
             <h3>โกดังบริการ <span class="count-pill" id="serviceWarehouseCount"></span></h3>
-            <div class="filter-bar">
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="serviceWarehouseHelp">วิธีใช้</button>
+            <div class="filter-bar fold">
               <input type="text" id="serviceWarehouseSearch" class="filter-control" placeholder="ค้นหา Part, ซัพพลายเออร์, ชื่อบริการ" style="width:260px;">
               <select id="serviceWarehouseBrandFilter" class="filter-control"><option value="all">ทุกซัพพลายเออร์</option></select>
               <select id="serviceWarehouseTypeFilter" class="filter-control"><option value="all">ทุกประเภทงาน</option></select>
               <button class="btn" id="serviceWarehouseCreateBtn" type="button">+ เพิ่มบริการ</button>
+              <button class="btn outline fold-toggle" type="button" aria-expanded="false"><span>ตัวกรอง / อื่น ๆ</span><span class="fold-count"></span></button>
               <button class="btn outline" type="button" id="serviceWarehouseExportBtn">ส่งออก Excel</button>
               <button class="btn outline" type="button" id="serviceWarehouseClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note">รายการบริการ (ไม่มีจำนวน/Serial เพราะไม่ใช่สินค้าที่นับสต็อก) — เลือกใช้แยกจากโกดังสินค้าได้ในฟอร์มซื้อขาย/โครงการ ผ่านปุ่ม "+ เพิ่มบริการ"</p>
+          <p class="panel-note help" id="serviceWarehouseHelp">รายการบริการ (ไม่มีจำนวน/Serial เพราะไม่ใช่สินค้าที่นับสต็อก) — เลือกใช้แยกจากโกดังสินค้าได้ในฟอร์มซื้อขาย/โครงการ ผ่านปุ่ม "+ เพิ่มบริการ"</p>
           <div class="table-scroll"><table class="m-cards">
             <thead><tr><th>Part</th><th>ซัพพลายเออร์</th><th>ประเภทงาน</th><th>ชื่อบริการ</th><th>หมายเหตุ</th><th></th></tr></thead>
             <tbody id="serviceWarehouseBody"></tbody>
@@ -1175,6 +1212,7 @@
         <div class="panel">
           <div class="panel-head">
             <h3>Catalog สินค้า <span class="count-pill" id="catalogCount"></span></h3>
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="catalogHelp">วิธีใช้</button>
             <div class="filter-bar">
               <input type="text" id="catalogSearch" class="filter-control" placeholder="ค้นหาชื่อ Catalog, ยี่ห้อ, หมวดสินค้า" style="width:250px;">
               <select id="catalogBrandFilter" class="filter-control"><option value="all">ทุกยี่ห้อ</option></select>
@@ -1183,7 +1221,7 @@
             </div>
           </div>
           <div class="alert-banner" id="catalogNotice" style="display:none;"></div>
-          <p class="panel-note">ภาพโปสการ์ดคือหน้าแรกของ Catalog — กดที่ภาพเพื่อเปิดดู PDF ออนไลน์ และกด "ดาวน์โหลด" เพื่อเก็บไฟล์ไว้ (ผู้ดูแลระบบอัปโหลด/แก้ไข/ลบได้ ไฟล์ขนาดไม่เกิน 15 MB) · การ์ดที่มีป้าย "ตัวอย่าง" เป็นไฟล์ตัวอย่าง — จะแสดงตอนที่ในระบบยังไม่มี Catalog</p>
+          <p class="panel-note help" id="catalogHelp">ภาพโปสการ์ดคือหน้าแรกของ Catalog — กดที่ภาพเพื่อเปิดดู PDF ออนไลน์ และกด "ดาวน์โหลด" เพื่อเก็บไฟล์ไว้ (ผู้ดูแลระบบอัปโหลด/แก้ไข/ลบได้ ไฟล์ขนาดไม่เกิน 15 MB) · การ์ดที่มีป้าย "ตัวอย่าง" เป็นไฟล์ตัวอย่าง — จะแสดงตอนที่ในระบบยังไม่มี Catalog</p>
           <div class="postcard-grid" id="catalogGrid"></div>
           <div class="pager" id="catalogPager"></div>
         </div>
@@ -1225,7 +1263,7 @@
         <div class="panel" id="caseRequestPanel" style="display:none;">
           <div class="panel-head"><h3>รอตรวจสอบ <span class="count-pill" id="caseRequestCount"></span></h3></div>
           <p class="panel-note">เรื่องที่ลูกค้าส่งผ่านแบบฟอร์ม เมื่อกดรับเป็นเคสแล้ว SLA จึงเริ่มนับ</p>
-          <p class="panel-note" id="caseRequestFull" style="display:none; color:var(--danger);">แสดง 100 เรื่องแรก อาจมีเรื่องอื่นที่ยังไม่แสดง ถ้าเป็นเรื่องก่อกวน ให้ admin ปิด QR นั้นแล้วกดล้างเรื่องค้าง</p>
+          <p class="panel-note" id="caseRequestFull" style="display:none; color:var(--danger-ink);">แสดง 100 เรื่องแรก อาจมีเรื่องอื่นที่ยังไม่แสดง ถ้าเป็นเรื่องก่อกวน ให้ admin ปิด QR นั้นแล้วกดล้างเรื่องค้าง</p>
           <div class="table-scroll"><table class="m-cards">
             <thead><tr><th>ส่งเมื่อ</th><th>เรื่อง</th><th>ผู้แจ้ง</th><th>รหัสอ้างอิง</th><th></th></tr></thead>
             <tbody id="caseRequestBody"></tbody>
@@ -1234,7 +1272,8 @@
         <div class="panel">
           <div class="panel-head">
             <h3>เคสทั้งหมด <span class="count-pill" id="casesCount"></span></h3>
-            <div class="filter-bar">
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="casesHelp">วิธีใช้</button>
+            <div class="filter-bar fold">
               <input type="text" id="casesSearch" class="filter-control" placeholder="ค้นหาเลขที่เคส, เรื่อง, ลูกค้า, Serial" style="width:250px;">
               <select id="casesStatusFilter" class="filter-control" aria-label="สถานะ">
                 <option value="all">ทุกสถานะ</option><option value="open">ยังไม่ปิด</option><option value="new">รับเรื่อง</option><option value="doing">กำลังดำเนินการ</option>
@@ -1242,14 +1281,15 @@
               </select>
               <select id="casesMineFilter" class="filter-control" aria-label="เคสของใคร"><option value="all">เคสของทุกคน</option><option value="mine">เคสของฉัน</option></select>
               <button class="btn" id="casesCreateBtn" type="button">+ เปิดเคส</button>
+              <button class="btn outline fold-toggle" type="button" aria-expanded="false"><span>ตัวกรอง / อื่น ๆ</span><span class="fold-count"></span></button>
               <button class="btn outline" type="button" id="casesQrBtn">QR แจ้งปัญหา</button>
               <button class="btn outline" type="button" id="casesHolidayBtn" style="display:none;">วันหยุด</button>
               <button class="btn outline" type="button" id="casesExportBtn">ส่งออก Excel</button>
               <button class="btn outline" type="button" id="casesClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note">กำหนดเสร็จภายใน 7 วันทำการ ไม่นับเสาร์ อาทิตย์ และวันหยุด เคสที่ใกล้หรือเกินกำหนดแสดงก่อน</p>
-          <p class="panel-note" id="casesHolidayWarn" style="display:none; color:var(--danger);"></p>
+          <p class="panel-note help" id="casesHelp">กำหนดเสร็จภายใน 7 วันทำการ ไม่นับเสาร์ อาทิตย์ และวันหยุด เคสที่ใกล้หรือเกินกำหนดแสดงก่อน</p>
+          <p class="panel-note" id="casesHolidayWarn" style="display:none; color:var(--danger-ink);"></p>
           <div class="table-scroll"><table class="m-cards">
             <thead><tr><th>เลขที่เคส</th><th>เรื่อง</th><th>ลูกค้า</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th><th>กำหนดเสร็จ</th><th>SLA</th></tr></thead>
             <tbody id="casesBody"></tbody>
@@ -1263,9 +1303,10 @@
         <div class="panel">
           <div class="panel-head">
             <h3>ข้อมูลบริษัทของเรา <span class="count-pill" id="companiesCount"></span></h3>
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="companiesHelp">วิธีใช้</button>
             <button class="btn" id="companyCreateBtn" type="button" style="display:none;">+ เพิ่มบริษัท</button>
           </div>
-          <p class="panel-note">โลโก้และที่อยู่ของบริษัทจะถูกใช้เป็นหัวกระดาษเวลาพิมพ์โครงการเป็น PDF (เลือกบริษัทได้ในฟอร์มโครงการ) — เฉพาะผู้ดูแลระบบที่เพิ่ม/แก้ไขได้</p>
+          <p class="panel-note help" id="companiesHelp">โลโก้และที่อยู่ของบริษัทจะถูกใช้เป็นหัวกระดาษเวลาพิมพ์โครงการเป็น PDF (เลือกบริษัทได้ในฟอร์มโครงการ) — เฉพาะผู้ดูแลระบบที่เพิ่ม/แก้ไขได้</p>
           <div class="company-grid" id="companiesGrid"></div>
             <div class="pager" id="companiesPager"></div>
         </div>
@@ -1276,6 +1317,7 @@
         <div class="panel">
           <div class="panel-head">
             <h3>ค่าเดินทาง <span class="count-pill" id="travelCount"></span></h3>
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="travelHelp">วิธีใช้</button>
             <div class="filter-bar">
               <input type="text" id="travelSearch" class="filter-control" placeholder="ค้นหาสถานที่, ลูกค้า, รายการปฏิบัติงาน" style="width:240px;">
               <select id="travelMonthFilter" class="filter-control"></select>
@@ -1285,7 +1327,7 @@
               <button class="btn outline" type="button" id="travelClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note">บันทึกการเดินทางไปพบลูกค้าหรือไปทำงานนอกสถานที่ - เลือกเดือนและปีเพื่อกรองรายการและใช้เป็นหัวเอกสารตอนพิมพ์ (ค่าเริ่มต้นคือเดือน/ปีปัจจุบัน) · "ค่า/กม." และ "รวม" คำนวณให้อัตโนมัติ กรอกเองไม่ได้</p>
+          <p class="panel-note help" id="travelHelp">บันทึกการเดินทางไปพบลูกค้าหรือไปทำงานนอกสถานที่ - เลือกเดือนและปีเพื่อกรองรายการและใช้เป็นหัวเอกสารตอนพิมพ์ (ค่าเริ่มต้นคือเดือน/ปีปัจจุบัน) · "ค่า/กม." และ "รวม" คำนวณให้อัตโนมัติ กรอกเองไม่ได้</p>
           <div class="cell-sub" id="travelHeaderPreview" style="font-weight:600; color:var(--ink); margin-bottom:10px;"></div>
           <div class="table-scroll"><table class="m-cards" id="travelTable">
             <thead><tr>
@@ -1305,13 +1347,14 @@
         <div class="panel">
           <div class="panel-head">
             <h3 id="usersPanelTitle">ผู้ใช้งานทั้งหมด <span class="count-pill" id="usersCount"></span></h3>
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="usersPanelNote">วิธีใช้</button>
             <div class="filter-bar">
               <input type="text" id="usersSearch" class="filter-control" placeholder="ค้นหาชื่อ, อีเมล" style="width:200px;">
               <button class="btn" id="userCreateToggleBtn" type="button">+ เพิ่มผู้ใช้งาน</button>
               <button class="btn outline" type="button" id="usersClearBtn">เคลียร์</button>
             </div>
           </div>
-          <p class="panel-note" id="usersPanelNote">เพิ่มคนไว้ล่วงหน้าได้ก่อนเขาจะล็อกอินจริง (ระบบจับคู่ด้วยอีเมล) — คนที่ล็อกอินครั้งแรกโดยไม่มีชื่อในลิสต์จะได้เป็น "ผู้ใช้งานทั่วไป" อัตโนมัติ</p>
+          <p class="panel-note help" id="usersPanelNote">เพิ่มคนไว้ล่วงหน้าได้ก่อนเขาจะล็อกอินจริง (ระบบจับคู่ด้วยอีเมล) — คนที่ล็อกอินครั้งแรกโดยไม่มีชื่อในลิสต์จะได้เป็น "ผู้ใช้งานทั่วไป" อัตโนมัติ</p>
           <div class="table-scroll"><table class="m-cards">
             <thead><tr><th>รูป</th><th>ชื่อ</th><th>อีเมล</th><th>สิทธิ์การใช้งาน</th><th></th></tr></thead>
             <tbody id="usersBody"></tbody>
@@ -1435,6 +1478,7 @@
         <div class="panel">
           <div class="panel-head">
             <h3>ถังขยะ <span class="count-pill" id="trashCount"></span></h3>
+            <button class="note-toggle" type="button" aria-expanded="false" aria-controls="trashHelp">วิธีใช้</button>
             <div class="filter-bar">
               <select id="trashTypeFilter" class="filter-control">
                 <option value="all">ทุกประเภท</option>
@@ -1451,7 +1495,7 @@
               <button class="btn danger" type="button" id="deleteSampleDataBtn">ลบข้อมูลตัวอย่างทั้งหมด</button>
             </div>
           </div>
-          <p class="panel-note">รายการที่ถูกลบจะอยู่ที่นี่และกู้คืนได้ ไม่มีการล้างอัตโนมัติ — กด "รีเฟรช" เพื่อโหลดรายการล่าสุด (หน้านี้ไม่อัปเดตสด) · "ลบข้อมูลตัวอย่างทั้งหมด" ลบถาวรทันที (ไม่ผ่านถังขยะ) ทุกรายการที่มีแท็ก "sample" (บริษัท/ลูกค้า/โกดัง/ซื้อขาย-โครงการ/คำเชิญ ที่ขึ้นต้น "[ตัวอย่าง]") ไม่ว่าจะอยู่ในถังขยะหรือไม่</p>
+          <p class="panel-note help" id="trashHelp">รายการที่ถูกลบจะอยู่ที่นี่และกู้คืนได้ ไม่มีการล้างอัตโนมัติ — กด "รีเฟรช" เพื่อโหลดรายการล่าสุด (หน้านี้ไม่อัปเดตสด) · "ลบข้อมูลตัวอย่างทั้งหมด" ลบถาวรทันที (ไม่ผ่านถังขยะ) ทุกรายการที่มีแท็ก "sample" (บริษัท/ลูกค้า/โกดัง/ซื้อขาย-โครงการ/คำเชิญ ที่ขึ้นต้น "[ตัวอย่าง]") ไม่ว่าจะอยู่ในถังขยะหรือไม่</p>
           <div class="bulk-bar" id="trashBulkBar" style="display:none;">
             <span>เลือกแล้ว <b id="trashSelCount">0</b> รายการ</span><span class="grow"></span>
             <button class="btn outline" type="button" id="trashBulkRestoreBtn">กู้คืนที่เลือก</button>
@@ -2034,7 +2078,7 @@
       <canvas id="caseFormQr" role="img" aria-label="QR แจ้งปัญหา"></canvas>
       <div>
         <b id="caseFormName"></b>
-        <p id="caseFormClosed" style="color:var(--danger);">QR นี้ปิดใช้งานอยู่ ลูกค้าจะส่งเรื่องไม่ได้</p>
+        <p id="caseFormClosed" style="color:var(--danger-ink);">QR นี้ปิดใช้งานอยู่ ลูกค้าจะส่งเรื่องไม่ได้</p>
         <div class="field"><label for="caseFormLink">ลิงก์</label><input type="text" id="caseFormLink" readonly></div>
         <button class="btn" type="button" id="caseFormCopyBtn">คัดลอกลิงก์</button>
         <button class="btn outline" type="button" id="caseFormDownloadBtn">ดาวน์โหลด QR</button>
@@ -2140,7 +2184,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.30.1';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -2188,20 +2232,55 @@ function toast(msg){
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2400);
 }
-function openModal(id){ $(id).style.display = 'flex'; }
-function closeModal(id){ $(id).style.display = 'none'; }
+function openModal(id){ if ($(id).style.display !== 'flex') delete modalEdits[id]; $(id).style.display = 'flex'; }
+// Unsaved input per open window, so that Escape asks before throwing it away. Only what the user does counts (a form filled in by code fires no events): the
+// value a field had when it got the focus is compared with its value now, so typing and undoing it, or a save that empties the field, is not a change.
+const modalEdits = {};   // window id -> { fields: Map(field -> { before, changed }), other: a file was picked or a row was removed }
+const EDIT_IGNORED = ['caseFormModal', 'projectColumnsModal', 'salesColumnsModal', 'confirmModal'];   // nothing to lose there: they save at once
+const fieldValue = el => el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value;
+function editedModal(el){
+  const m = el.closest && el.closest('.modal-overlay');
+  if (!m || EDIT_IGNORED.includes(m.id)) return null;
+  return modalEdits[m.id] || (modalEdits[m.id] = { fields: new Map(), other: false });
+}
+document.addEventListener('focusin', e => {
+  if (!e.target.matches('input, select, textarea')) return;
+  const m = editedModal(e.target);
+  if (m && !m.fields.has(e.target)) m.fields.set(e.target, { before: fieldValue(e.target), changed: false });
+}, true);
+['input', 'change'].forEach(type => document.addEventListener(type, e => {   // capture: before a handler redraws the row the field is in
+  const el = e.target, m = editedModal(el);
+  if (!m) return;
+  if (el.type === 'file'){ if (!['cvPhotoInput', 'travelPhotoInput', 'prjFileInput'].includes(el.id)) m.other = true; return; }   // case photos: see hasUnsavedEdits(); the other two upload at once
+  if (!m.fields.has(el)) m.fields.set(el, { before: null, changed: true });   // Safari doesn't focus a checkbox on click
+  const f = m.fields.get(el); f.changed = fieldValue(el) !== f.before;
+}, true));
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#prjItemsBody .delete-btn, #prjServicesBody .delete-btn, #planEditBody .delete-btn, #cmpLogoClear, #apptModeSwitch .subtab-item:not(.active)')) editedModal(e.target).other = true; }, true);
+function hasUnsavedEdits(id){
+  if (id === 'caseViewModal' && casePendingPhotos.length) return true;
+  const m = modalEdits[id];
+  return !!m && (m.other || [...m.fields].some(([el, f]) => el.isConnected ? fieldValue(el) !== f.before && f.changed : f.changed));
+}
+let askingToClose = null;   // the window the "close without saving?" question is about: a save that finishes meanwhile takes the question away too
+function closeModal(id){
+  $(id).style.display = 'none';
+  if (askingToClose === id){ askingToClose = null; $('confirmModal').style.display = 'none'; confirmModalAction = null; confirmReturnFocus = null; }
+}
 
-let confirmModalAction = null;
-function confirmAction(message, onConfirm, title){
+let confirmModalAction = null, confirmReturnFocus = null;   // confirmReturnFocus: the field to go back to when the user keeps editing
+function confirmAction(message, onConfirm, title, okText, cancelText){
+  askingToClose = null;
+  $('confirmModalOkBtn').textContent = okText || 'ยืนยัน'; $('confirmModalCancelBtn').textContent = cancelText || 'ยกเลิก';
   $('confirmModalTitle').textContent = title || 'ยืนยันการทำรายการ';
   $('confirmModalMsg').textContent = message;
   $('confirmModalMsg').style.whiteSpace = 'pre-line';
   confirmModalAction = onConfirm;
   openModal('confirmModal');
 }
-$('confirmModalCancelBtn').addEventListener('click', () => { closeModal('confirmModal'); confirmModalAction = null; });
+$('confirmModalCancelBtn').addEventListener('click', () => { closeModal('confirmModal'); confirmModalAction = null; if (confirmReturnFocus) confirmReturnFocus.focus(); confirmReturnFocus = null; });
 $('confirmModalOkBtn').addEventListener('click', () => {
   const action = confirmModalAction;
+  confirmReturnFocus = null;
   closeModal('confirmModal');
   confirmModalAction = null;
   if (action) action();
@@ -2209,7 +2288,12 @@ $('confirmModalOkBtn').addEventListener('click', () => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const open = Array.from(document.querySelectorAll('.modal-overlay')).filter(m => m.style.display === 'flex');
-  if (open.length) closeModal(open[open.length-1].id);
+  if (!open.length) return;
+  const id = open[open.length-1].id, back = document.activeElement;
+  if (!hasUnsavedEdits(id)){ closeModal(id); if (id === 'confirmModal'){ confirmModalAction = null; if (confirmReturnFocus) confirmReturnFocus.focus(); confirmReturnFocus = null; } return; }
+  confirmAction('ข้อมูลที่กรอกไว้ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อมูลจะหาย', () => closeModal(id), 'ปิดโดยไม่บันทึก?', 'ปิดโดยไม่บันทึก', 'กลับไปกรอกต่อ');
+  confirmReturnFocus = back; askingToClose = id;
+  $('confirmModalCancelBtn').focus();   // Enter must not press a button in the form underneath
 });
 
 function setSync(state){
@@ -2261,6 +2345,8 @@ $('railMenuVersion').textContent = 'Version ' + APP_VERSION;
    applyAria() below also re-runs translatePage() on whatever just changed, so newly-created Thai nodes get caught the
    moment they appear rather than only on the initial pass. */
 const I18N_EN = {
+  'วิธีใช้':'How it works', 'ตัวกรอง / อื่น ๆ':'Filters / more', 'ปิดโดยไม่บันทึก?':'Close without saving?', 'ปิดโดยไม่บันทึก':'Close without saving', 'กลับไปกรอกต่อ':'Keep editing',
+  'ข้อมูลที่กรอกไว้ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อมูลจะหาย':'What you typed is not saved yet. If you close now, it will be lost.',
   // Nav / rail
   'แดชบอร์ด':'Dashboard', 'ปฏิทิน':'Calendar', 'ซื้อขาย/โครงการ':'Sales/Projects', 'แผนดำเนินการ':'Action Plan',
   'แผนดำเนินงานโครงการ':'Action Plan', 'ยังไม่มีแผนดำเนินการ':'No Action Plan yet', 'ประกันหมดอายุ':'Warranty expiry',
@@ -2721,8 +2807,24 @@ function filterGroups(){
     { btn:'travelClearBtn',    fields:{ travelSearch:'', travelMonthFilter: String(new Date().getMonth() + 1), travelYearFilter: String(new Date().getFullYear()) }, render: renderTravel }
   ];
 }
+// Phone only (CSS): "วิธีใช้" opens a page's explanation, "ตัวกรอง / อื่น ๆ" the secondary filters and actions. The number says how many folded filters are
+// in use, so a short list is never a mystery. Every folded select has its default as the first option.
+document.addEventListener('click', e => {
+  const b = e.target.closest('.note-toggle, .fold-toggle');
+  if (!b) return;
+  const open = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', String(open));
+  if (b.classList.contains('fold-toggle')) b.closest('.filter-bar').classList.toggle('open', open);
+});
+function refreshFoldCounts(){
+  document.querySelectorAll('.filter-bar.fold').forEach(bar => {
+    const n = [...bar.querySelectorAll('select')].filter(x => x.selectedIndex > 0).length, el = bar.querySelector('.fold-count'), text = n ? ` (${n})` : '';
+    if (el.textContent !== text) el.textContent = text;
+  });
+}
 function refreshClearButtons(){
   if (!currentUserUid) return;
+  refreshFoldCounts();
   filterGroups().forEach(g => { $(g.btn).disabled = Object.entries(g.fields).every(([id, def]) => $(id).value === def); });
 }
 document.addEventListener('input', refreshClearButtons);
@@ -3021,6 +3123,7 @@ async function resolveUserRole(){
   $('usersSearch').style.display = isAdmin ? '' : 'none';
   $('usersClearBtn').style.display = isAdmin ? '' : 'none';
   $('usersPanelNote').style.display = isAdmin ? '' : 'none';
+  document.querySelector('[aria-controls="usersPanelNote"]').style.display = isAdmin ? '' : 'none';
   document.querySelectorAll('.creator-col').forEach(el => el.style.display = isAdmin ? '' : 'none');
   $('userEmail').textContent = currentUserEmail;
   $('userEmail').title = currentUserEmail;
@@ -3377,7 +3480,7 @@ function renderDashboard(){
         <div class="dash-item-name">${escapeHtml(p.name)} ${jobBadge(p)}</div>
         <div class="cell-sub">${p.docNo ? escapeHtml(p.docNo) + ' · ' : ''}${escapeHtml(p.customerName || '-')} · ${periodText(p)}</div>
       </div>`).join('') : `<div class="dash-empty">ไม่มีรายการ</div>`;
-    const more = groups[st].length > 8 ? `<div class="dash-empty"><a href="#" onclick="goProjects('${st}'); return false;" style="color:var(--accent);">ดูทั้งหมด ${groups[st].length} รายการ</a></div>` : '';
+    const more = groups[st].length > 8 ? `<div class="dash-empty"><a href="#" onclick="goProjects('${st}'); return false;" style="color:var(--accent-ink);">ดูทั้งหมด ${groups[st].length} รายการ</a></div>` : '';
     return `<div class="dash-col ${st}"><h4><span>${labels[st]}</span><span class="count-pill">${groups[st].length}</span></h4>${body}${more}</div>`;
   }).join('');
 }
@@ -5157,7 +5260,7 @@ function renderEquipment(){
   $('equipmentBody').innerHTML = rows.length ? view.map(r => `
     <tr>
       <td>${r.project.docNo ? `<span class="docno">${escapeHtml(r.project.docNo)}</span>` : '<span class="cell-sub">-</span>'}</td>
-      <td><a href="#" onclick="openProjectForm('${r.project.id}'); return false;" style="color:var(--accent);"><b>${escapeHtml(r.project.name)}</b></a><div class="cell-sub">${escapeHtml(r.project.customerName || '')}</div></td>
+      <td><a href="#" onclick="openProjectForm('${r.project.id}'); return false;" style="color:var(--accent-ink);"><b>${escapeHtml(r.project.name)}</b></a><div class="cell-sub">${escapeHtml(r.project.customerName || '')}</div></td>
       <td>${jobBadge(r.project)}</td>
       <td>${escapeHtml(r.location || '-')}</td>
       <td style="white-space:nowrap;">${r.months ? fmtDate(r.start) : '-'}</td>
@@ -5218,6 +5321,7 @@ function makeAddableSelect(cfg){
     const existing = options().find(v => v.toLowerCase() === name.toLowerCase());
     if (!existing) extra.push(name);
     fill(existing || name);
+    const m = editedModal($(cfg.sel)); if (m) m.other = true;   // set by code, so no change event says so
     close();
     if (existing) toast(`มี${cfg.noun} "${existing}" อยู่แล้ว เลือกให้แล้ว`);
   };
@@ -5946,7 +6050,7 @@ function renderSerialHistoryRows(hist){
     return `<tr>
       <td style="white-space:nowrap;">${fmtDateTime(h.at)}</td>
       <td><span class="badge ${h.type === 'return' ? 'ok' : 'soon'}">${h.type === 'return' ? 'คืนเข้าโกดัง' : 'เบิกออก'}</span></td>
-      <td>${proj ? `<a href="#" style="color:var(--accent);" onclick="closeModal('serialModal'); openProjectForm('${proj.id}'); return false;">${label}</a>` : label}</td>
+      <td>${proj ? `<a href="#" style="color:var(--accent-ink);" onclick="closeModal('serialModal'); openProjectForm('${proj.id}'); return false;">${label}</a>` : label}</td>
       <td>${fmtNum(h.qty)}</td>
       <td class="cell-sub" style="max-width:180px; word-break:break-word;">${(h.serials || []).length ? (h.serials || []).map(escapeHtml).join(', ') : '-'}</td>
       <td class="cell-sub">${escapeHtml(h.byName || '-')}</td>
@@ -6855,7 +6959,7 @@ function renderCases(){
   base.forEach(({ c, sla }) => { if (c.status in n) n[c.status]++; if (sla.state in n) n[sla.state]++; });
   const card = (key, cls, label, sub, color) => `<div class="stat-card clickable ${cls}" role="button" tabindex="0" data-case-stat="${key}"><div class="stat-label">${label}</div><div class="stat-value"${color ? ` style="color:${color}"` : ''}>${n[key]}</div><div class="stat-sub">${sub}</div></div>`;
   $('caseStats').innerHTML = card('new', 'filled pending', 'รับเรื่อง', 'ยังไม่เริ่มดำเนินการ') + card('doing', 'filled active', 'กำลังดำเนินการ', 'กำลังแก้ไขให้ลูกค้า')
-    + card('soon', '', 'ใกล้ครบกำหนด', 'เหลือไม่เกิน 2 วันทำการ', n.soon ? 'var(--sun)' : '') + card('late', '', 'เกินกำหนด', 'เกิน 7 วันทำการ', n.late ? 'var(--danger)' : '');
+    + card('soon', '', 'ใกล้ครบกำหนด', 'เหลือไม่เกิน 2 วันทำการ', n.soon ? 'var(--sun-ink)' : '') + card('late', '', 'เกินกำหนด', 'เกิน 7 วันทำการ', n.late ? 'var(--danger-ink)' : '');
   const rows = base
     .filter(({ c, sla }) => st === 'all' || (st === 'open' ? c.status !== 'closed' : c.status === st || sla.state === st))
     .filter(({ c }) => !q || [c.docNo, c.name, c.customerName, c.contact, c.equipLabel, c.projectLabel, c.assigneeName, c.detail, c.cause, c.solution].some(v => (v || '').toLowerCase().includes(q)))
@@ -7466,7 +7570,7 @@ function openCompanyProjects(id){
     : '';
   $('cpoBody').innerHTML = list.length ? list.map(pr => `<tr>
       <td>${pr.docNo ? `<span class="docno">${escapeHtml(pr.docNo)}</span>` : '<span class="cell-sub">-</span>'}</td>
-      <td><a href="#" style="color:var(--accent);" onclick="closeModal('companyProjectsModal'); openProjectForm('${pr.id}'); return false;"><b>${escapeHtml(pr.name)}</b></a></td>
+      <td><a href="#" style="color:var(--accent-ink);" onclick="closeModal('companyProjectsModal'); openProjectForm('${pr.id}'); return false;"><b>${escapeHtml(pr.name)}</b></a></td>
       <td>${jobBadge(pr)}</td>
       <td>${escapeHtml(pr.customerName || '-')}</td>
       <td style="white-space:nowrap;">${fmtDate(pr.startDate)}<div class="cell-sub">${isSale(pr) ? 'วันที่สั่งซื้อ' : 'ถึง ' + fmtDate(pr.endDate)}</div></td>
