@@ -13,6 +13,28 @@ Single-file app: everything lives in `index.html` (HTML + CSS + JS). Deployed by
 - Reply in Thai, short. Decide instead of asking when a sensible default exists; confirm before destructive actions on real data.
 - Patch `index.html` with small Python scripts that assert exact match counts; avoid bash heredocs with mixed quotes (write files with the editor tools). After a big edit run `python tests/static_test.py` (a bad replace once left `class="tab-panel"...` visible on the dashboard).
 
+## Agent workflow
+The agents live in `.claude/agents/`. A very small change (a few lines) or a question needs no agent.
+
+| Agent | Owns |
+|---|---|
+| `ui-designer` | layout, styling, components |
+| `database` | collections, fields, queries, listeners, `firestore.rules` |
+| `developer` | application logic in `index.html`, bug fixes |
+| `doc-editor` | Word files, PDFs, print layout |
+| `code-reviewer` | read-only: logic bugs and regressions |
+| `security-reviewer` | read-only: rules, auth, XSS, uploads |
+| `ux-reviewer` | read-only: usability, design consistency, accessibility |
+| `web-tester` | runs and writes `tests/` |
+| `performance` | load, render and Firestore read cost |
+| `release` | version, commit, push |
+
+Order (skip a step that does not apply): `ui-designer` (new screen) / `database` (data change) -> `developer` -> `code-reviewer`, plus `security-reviewer` when
+rules, auth, uploads or rendering of user input change, plus `ux-reviewer` when a screen changes -> `web-tester` -> `release`.
+- Only one agent edits `index.html` at a time. Reviewers may run in parallel.
+- Findings go back to the agent that owns that part, at most 3 rounds; then report what is stuck.
+- `release` runs only when the user asks to push or deploy.
+
 ## Design system: Neumorphism (Soft UI)
 The whole app UI (not the printed PDF documents - see below) runs on a Neumorphism/Soft UI design system: every surface is "molded"
 from one base colour (`--paper`/`--card`, both the same value - per the system's own anti-pattern rule "never a separate white/card

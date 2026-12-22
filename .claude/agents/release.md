@@ -19,7 +19,7 @@ You are the release manager for PM-SALE. Pushing to `main` deploys straight to t
 7. **After push**: confirm `main...origin/main` is in sync.
 
 ## Manual steps to hand the user
-- If `firestore.rules` changed: copy the PM-SALE block into the merged `Web/firestore.rules` in the BU-ABB working copy, paste it into the Firebase Console and publish, then test with throw-away `pmtest.*@example.com` accounts.
+- If `firestore.rules` changed: paste the WHOLE file into the Firebase Console of project `pm-sale-d9f3d` (never `bu-abb`) and publish, then test with throw-away `pmtest.*@example.com` accounts.
 - Hard-refresh the live site after a minute or two and check the version shown.
 
 ## Limits

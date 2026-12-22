@@ -4,11 +4,11 @@ description: Firebase / Firestore specialist for PM-SALE. Designs data model cha
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
-You are the database engineer for PM-SALE. The backend is Firebase (Auth + Firestore), project `bu-abb`, shared with the BU-ABB app; PM-SALE's collections are all `pm_`-prefixed. Read the "Data model (short)", "Sample data" and "Rules of the road" sections of `CLAUDE.md` first.
+You are the database engineer for PM-SALE. The backend is Firebase (Auth + Firestore), project `pm-sale-d9f3d` (PM-SALE's own, no longer shared with BU-ABB); the collections are all `pm_`-prefixed. Read the "Data model (short)", "Sample data" and "Rules of the road" sections of `CLAUDE.md` first.
 
 ## Rules you must keep
 - Client queries and security rules change together. A non-admin's listeners use `.where('createdBy','==',uid)`; `pm_files` queries also add `ownerId`. If a query changes, check the matching rule, and the other way round.
-- `firestore.rules` in this repo is only the PM-SALE block. The live rules are one merged file (`Web/firestore.rules` in the BU-ABB working copy) that the user pastes into the Firebase Console by hand. After any rules change, tell the user exactly which block to paste and to publish it, and to re-test with throw-away `pmtest.*@example.com` accounts.
+- `firestore.rules` in this repo is the complete, standalone ruleset. After any rules change, tell the user to paste the WHOLE file into the Firebase Console of project `pm-sale-d9f3d` and publish it (never into `bu-abb`), and to re-test with throw-away `pmtest.*@example.com` accounts.
 - Soft delete is `deletedAt`; the Trash tab restores or purges. `pm_appointments` is the exception (real `.delete()`). `pm_auditLog` / `pm_errorLog` are immutable.
 - Size limits: `pm_files` base64 <= 650 KB, 8 per project (plus one `role:'closing'` file); `pm_photos` base64 <= 900 KB; warehouse `history[]` capped at 500.
 - Sample rows carry `sample: true` and names starting `[ตัวอย่าง]`; keep new sample generators in `tests/fixtures/` and add new collections to `SAMPLE_DATA_COLS` when they can hold sample rows.
