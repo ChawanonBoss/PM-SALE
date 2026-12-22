@@ -56,6 +56,26 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     assert page.inner_text('#caseNavBadge') == '2' and 'late' in page.get_attribute('#caseNavBadge', 'class')
     page.click('[data-case-stat="late"]'); assert page.locator('#casesBody tr').count() == 1
     page.click('[data-case-stat="late"]'); assert page.locator('#casesBody tr').count() == 2
+    # ---- calendar: opening day, due day, overdue pinned on today in red, badge, filter ----
+    ev = lambda: page.evaluate("buildCalendarEvents().filter(e => e.cat === 'cases').map(e => [e.date, e.title, !!e.late])")
+    assert sorted(ev()) == sorted([['2026-12-22', 'เกินกำหนด: late', True], ['2026-12-24', 'ครบกำหนด: soon', False], ['2026-12-09', 'เปิดเคส: late', False], ['2026-12-15', 'เปิดเคส: soon', False]]), ev()
+    assert page.inner_text('#calNavBadge') == '2' and 'late' in page.get_attribute('#calNavBadge', 'class')
+    goto_tab(page, 'calendar'); page.evaluate("calGoToDate('2026-12-22')"); page.wait_for_timeout(100)
+    chips = page.locator('#calMain .cat-cases'); assert chips.count() == 4 and page.locator('#calMain .late').count() == 1
+    assert 'เกินกำหนด: late' in page.inner_text('#calUpNext') and 'ลูกค้า ก · วิภา' in page.inner_text('#calUpNext')
+    page.click('#calMain .late'); page.wait_for_timeout(150)
+    assert visible('#caseViewModal') and page.evaluate("viewingCaseId") == 'late'
+    page.evaluate("closeModal('caseViewModal')")
+    page.click('#calCatList input[data-cat="cases"]'); assert chips.count() == 0
+    page.click('#calCatList input[data-cat="cases"]'); assert chips.count() == 4
+    # a closed case keeps only its opening day; three overdue ones become one line that opens the filtered list
+    page.evaluate("""async () => { const k = (id, o) => db.collection('pm_cases').doc(id).set({ name: id, customerName: 'x', detail: 'x', status: 'doing', docNo: 'CS20261201-00' + id.slice(-1), openDate: '2026-12-01', createdBy: 'u2', assigneeUid: 'u2', ...o });
+      await k('more2', {}); await k('more3', {}); await k('done4', { status: 'closed', closedDate: '2026-12-03', dueDate: '2026-12-11', closedAt: '2026-12-03T03:00:00.000Z' }); }"""); page.wait_for_timeout(200)
+    assert [e[1] for e in ev() if e[2]] == ['เคสเกินกำหนด 3 เคส'] and [e for e in ev() if 'done4' in e[1]] == [['2026-12-01', 'เปิดเคส: done4', False]], ev()
+    page.click('#calMain .late'); page.wait_for_timeout(200)
+    assert visible('#tab-cases') and page.locator('#casesBody tr').count() == 3
+    page.evaluate("async () => { for (const id of ['more2', 'more3', 'done4']) await db.collection('pm_cases').doc(id).delete(); }"); page.select_option('#casesStatusFilter', 'all'); page.wait_for_timeout(200)
+
     # names only, approved people only, for the assignee list of non-admins
     team = page.evaluate("window.__mockStore['pm_settings'].get('team').members")
     assert {m['name'] for m in team} == {'Admin One', 'สมชาย', 'วิภา', 'คนนอก'} and all(set(m) == {'id', 'name'} for m in team), team

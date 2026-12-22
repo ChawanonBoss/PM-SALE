@@ -35,22 +35,21 @@
   @font-face{ font-family:'RSU'; src:url('fonts/RSU/RSU_Regular.ttf') format('truetype'); font-weight:400; font-display:swap; }
   @font-face{ font-family:'RSU'; src:url('fonts/RSU/RSU_BOLD.ttf') format('truetype'); font-weight:700; font-display:swap; }
   :root{
-    /* ---- Neumorphism (Soft UI): every surface is molded from the same warm-ivory material - shadows, not borders or separate
-       card colours, define every edge. Colour palette follows the ปฏิทิน (Calendar) page's own warm-editorial brief, since the
-       whole app was asked to match it; see CLAUDE.md "Design system: Neumorphism" for the full rationale. ---- */
+    /* ---- Neumorphism (Soft UI): every surface is molded from the same near-white light-grey material - shadows, not borders or separate
+       card colours, define every edge. The base is neutral grey, the accent hues are still the ปฏิทิน (Calendar)
+       page's warm ones; see CLAUDE.md "Design system: Neumorphism" for the full rationale. ---- */
     --font-display:'Chillax','RSU',sans-serif;
     --font-body:'Chillax','RSU',sans-serif;
-    --paper:#F6F2E9; --paper-dim:#ECE4D3; --card:#F6F2E9;
-    --ink:#1A1714; --ink-soft:#8B8178; --line:rgba(139,129,120,0.28);
+    --paper:#F4F5F6; --paper-dim:#E8EAEC; --card:#F4F5F6;
+    --ink:#17181A; --ink-soft:#666B71; --line:rgba(102,107,113,0.24);
     --accent:#C4623D; --accent-light:#DD8760; --accent-soft:rgba(196,98,61,0.16);
     --sun:#CF9749; --sun-soft:rgba(207,151,73,0.18);
     --ok:#7A8A6F; --ok-ink:#5C6B52; --ok-soft:rgba(122,138,111,0.2);
-    --gray:#8B8178; --gray-soft:rgba(139,129,120,0.18);
+    --gray:#858A90; --gray-soft:rgba(133,138,144,0.18);
     --danger:#AE4438; --danger-soft:rgba(174,68,56,0.16);
     /* dual-shadow components (rgb triples, composed below) - light source top-left, dark falls bottom-right.
-       Lightened/desaturated from the original brief's tan (176,159,135) along with --paper, per the user's own
-       "too orange-cream, hard on the eyes" feedback - a paler base needs a softer shadow tone to match. */
-    --sh-hi:255,253,248; --sh-lo:190,177,157;
+       A pale base needs a soft shadow tone, so --sh-lo moves together with --paper. */
+    --sh-hi:255,255,255; --sh-lo:172,177,184;
     --shadow-ext:9px 9px 16px rgba(var(--sh-lo),0.55), -9px -9px 16px rgba(var(--sh-hi),0.85);
     --shadow-ext-hover:12px 12px 20px rgba(var(--sh-lo),0.65), -12px -12px 20px rgba(var(--sh-hi),0.9);
     --shadow-ext-sm:5px 5px 10px rgba(var(--sh-lo),0.55), -5px -5px 10px rgba(var(--sh-hi),0.85);
@@ -59,16 +58,17 @@
     --shadow-inset-sm:inset 3px 3px 6px rgba(var(--sh-lo),0.55), inset -3px -3px 6px rgba(var(--sh-hi),0.85);
   }
   :root[data-theme="dark"]{
-    /* The source design system only specifies a light palette; this dark variant applies the same dual-shadow physics
-       to a dark warm-espresso base (lighter warm tint = "light source", near-black = the falling shadow) so the theme
-       toggle still works. */
-    --paper:#241C15; --paper-dim:#1A140F; --card:#241C15;
-    --ink:#F2E9DC; --ink-soft:#B7A794; --line:rgba(0,0,0,0.4);
+    /* Near-black base, white text (user's request). A shadow can't show on black, so the raised look comes from the --sh-hi glow alone; the text
+       hues that were tuned for a light base (--ok-ink, --danger, the calendar inks further down) get lighter versions here. */
+    --paper:#0B0B0C; --paper-dim:#161617; --card:#0B0B0C;
+    --ink:#FFFFFF; --ink-soft:#B4B7BB; --line:rgba(255,255,255,0.14);
     --accent-soft:rgba(196,98,61,0.24); --sun-soft:rgba(207,151,73,0.24);
-    --ok-soft:rgba(122,138,111,0.26); --gray-soft:rgba(183,167,148,0.2);
-    --danger-soft:rgba(174,68,56,0.26);
-    --sh-hi:64,50,36; --sh-lo:0,0,0;
+    --ok-ink:#A9BC9C; --ok-soft:rgba(122,138,111,0.26); --gray:#7C8187; --gray-soft:rgba(180,183,187,0.2);
+    --danger:#CF5C4F; --danger-soft:rgba(207,92,79,0.24);
+    --sh-hi:46,46,49; --sh-lo:0,0,0;
   }
+  :root[data-theme="dark"] *{ scrollbar-color:rgba(255,255,255,0.28) transparent; }   /* the default thumb uses --sh-lo, invisible on black */
+  :root[data-theme="dark"] ::-webkit-scrollbar-thumb{ background-color:rgba(255,255,255,0.28); }
   *{ margin:0; padding:0; box-sizing:border-box; }
   /* Custom scrollbar everywhere (.content, modals, the calendar's own scroll box, table-scroll, the Gantt frame, popovers, ...) -
      the browser's default scrollbar is a flat grey/blue system control that clashed with the warm Neumorphism palette. */
@@ -470,6 +470,7 @@
      scrolling box makes "stick to my own top" unambiguous too. */
   .cal-root{ --cal-blue:#6F8299; --cal-blue-tint:rgba(111,130,153,0.16); --cal-blue-ink:#4D5F74;
     --cal-plum:#96536A; --cal-plum-tint:rgba(150,83,106,0.16); --cal-plum-ink:#733E50;
+    --cal-teal:#3C848C; --cal-teal-tint:rgba(60,132,140,0.16); --cal-teal-ink:#24606A;
     background:var(--paper); margin:-32px -36px; padding:0 0 40px; color:var(--ink);
     height:calc(100% + 64px); overflow-y:auto; overflow-x:hidden; }
   @media (max-width:760px){ .cal-root{ margin:-20px -16px; height:calc(100% + 40px); } }
@@ -527,6 +528,9 @@
   .cal-chip.cat-plan{ background:var(--ok-soft); border-color:var(--ok); color:var(--ok-ink); }
   .cal-chip.cat-delivery{ background:var(--sun-soft); border-color:var(--sun); color:var(--sun); }
   .cal-chip.cat-appointment{ background:var(--cal-plum-tint); border-color:var(--cal-plum); color:var(--cal-plum-ink); }
+  .cal-chip.cat-cases{ background:var(--cal-teal-tint); border-color:var(--cal-teal); color:var(--cal-teal-ink); }
+  :root[data-theme="dark"] .cal-root{ --cal-teal-ink:#8CC7CE; --cal-blue-ink:#B3C3D5; --cal-plum-ink:#E0A9BB; }
+  .cal-chip.late{ background:var(--danger); border-color:var(--danger); color:#fff; }   /* overdue service case */
   .cal-day-empty{ font-size:11.5px; color:var(--ink-soft); opacity:.6; text-align:center; padding-top:10px; }
 
   .cal-month-grid{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); background:var(--card); border-radius:20px; box-shadow:var(--shadow-ext); overflow:hidden; }
@@ -542,6 +546,8 @@
   .cal-chip-mini.cat-plan{ background:var(--ok-soft); border-color:var(--ok); color:var(--ok-ink); }
   .cal-chip-mini.cat-delivery{ background:var(--sun-soft); border-color:var(--sun); color:var(--sun); }
   .cal-chip-mini.cat-appointment{ background:var(--cal-plum-tint); border-color:var(--cal-plum); color:var(--cal-plum-ink); }
+  .cal-chip-mini.cat-cases{ background:var(--cal-teal-tint); border-color:var(--cal-teal); color:var(--cal-teal-ink); }
+  .cal-chip-mini.late{ background:var(--danger); border-color:var(--danger); color:#fff; }
   .cal-month-more{ font-size:10px; color:var(--ink-soft); padding-left:2px; cursor:pointer; }
 
   .cal-day-agenda-head{ font-family:var(--font-display); font-size:26px; font-weight:700; margin-bottom:18px; }
@@ -726,6 +732,7 @@
       </button>
       <button class="nav-item" data-tab="calendar">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="nav-count-badge" id="calNavBadge" style="display:none;"></span>
         <span class="nav-tooltip">ปฏิทิน</span>
       </button>
       <button class="nav-item" data-group="group1">
@@ -2094,7 +2101,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.29.1';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -2255,7 +2262,7 @@ const I18N_EN = {
   'อยู่ในช่วงสัญญาและมีแผนแล้ว':'Within contract period and planned', 'เลยวันสิ้นสุดแล้ว':'Past the end date',
   'เลยวันสิ้นสุด / ซื้อขายดำเนินการครบ':'Past end date / sale fully done',
   // ปฏิทิน (Calendar)
-  'วันที่สำคัญของซื้อขาย/โครงการทั้งหมด - วันสั่งซื้อ/เซ็นสัญญา สิ้นสุดสัญญา ส่งงาน ประกัน และแผนดำเนินการ':'All important sales/project dates - order/signing dates, contract end, deliveries, warranty, and Action Plan',
+  'วันที่สำคัญของซื้อขาย/โครงการทั้งหมด - วันสั่งซื้อ/เซ็นสัญญา สิ้นสุดสัญญา ส่งงาน ประกัน แผนดำเนินการ และเคสบริการ':'All important sales/project dates - order/signing dates, contract end, deliveries, warranty, Action Plan, and service cases',
   'วัน':'Day', 'สัปดาห์':'Week', 'เดือน':'Month', 'ค้นหารายการ...':'Search records...', '+ รายการใหม่':'+ New',
   'ปฏิทินของฉัน':'My calendars', 'ถัดไป':'Up next', 'นัดหมาย':'Appointment', 'ส่งงาน/ประกัน':'Delivery/Warranty',
   'นัดหมายใหม่':'New appointment', 'แก้ไขนัดหมาย':'Edit appointment', 'หัวข้อนัดหมาย *':'Appointment title *',
@@ -2547,7 +2554,7 @@ $('navGroupPopover').addEventListener('pointerleave', scheduleNavGroupClose);
 const TITLES = {
   dashboard:['แดชบอร์ด','สรุปสถานะซื้อขาย/โครงการทั้งหมด'],
   cases:['เคสบริการ','รับปัญหาจากลูกค้า ติดตาม และปิดเคสภายใน 7 วันทำการ'],
-  calendar:['ปฏิทิน','วันที่สำคัญของซื้อขาย/โครงการทั้งหมด - วันสั่งซื้อ/เซ็นสัญญา สิ้นสุดสัญญา ส่งงาน ประกัน และแผนดำเนินการ'],
+  calendar:['ปฏิทิน','วันที่สำคัญของซื้อขาย/โครงการทั้งหมด - วันสั่งซื้อ/เซ็นสัญญา สิ้นสุดสัญญา ส่งงาน ประกัน แผนดำเนินการ และเคสบริการ'],
   sales:['ซื้อขาย','บันทึกรายการซื้อขาย เลือกสินค้าจากโกดัง ตัดสต็อกเมื่อส่งของ และพิมพ์เอกสารส่งมอบงานเป็น PDF'],
   projects:['โครงการ','บันทึกโครงการ เลือกอุปกรณ์จากโกดัง ส่งข้อมูลไปที่ Action Plan แบ่งงวดส่งงาน และพิมพ์เอกสารส่งมอบงานเป็น PDF'],
   actionplan:['แผนดำเนินการ','ขั้นตอนการดำเนินการ ผู้รับผิดชอบ และแผนภูมิตามสัปดาห์'],
@@ -3232,6 +3239,7 @@ function updateNavBadge(){
   setNavBadge('settingsNavBadge', navAlertCache.users, false);
   const ca = caseAlerts();
   setNavBadge('caseNavBadge', ca.soon + ca.late, ca.late > 0);
+  setNavBadge('calNavBadge', ca.soon + ca.late, ca.late > 0);   // the calendar shows the same cases, see caseCalendarEvents()
   if ($('navGroupPopover').style.display !== 'none') renderGroupPopover($('navGroupPopover').dataset.openGroup);   // keep an already-open flyout's numbers live too
 }
 document.querySelectorAll('.subtab-item[data-dashjob]').forEach(btn => btn.addEventListener('click', () => { dashJobFilter = btn.dataset.dashjob; renderDashboard(); }));
@@ -3325,9 +3333,9 @@ function renderDashboard(){
 }
 
 /* ====== ปฏิทิน (Calendar) ======
-   Four of the five categories are derived, read-only, from data the app already has: a job's own order/sign date and end
+   All categories but "นัดหมาย" are derived, read-only, from data the app already has: a job's own order/sign date and end
    date, its ส่งงาน deliveries[], its computed warranty expiry, and its Action Plan leaf steps' own due dates - clicking one of
-   those opens that job's own (Neumorphism-styled) view modal. The fifth, "นัดหมาย" (appointment), is the one real thing this
+   those opens that job's own (Neumorphism-styled) view modal - and the service cases (caseCalendarEvents()). "นัดหมาย" (appointment), is the one real thing this
    page lets you create itself: its own `pm_appointments` collection (createdBy-scoped like pm_customers - see firestore.rules),
    a real date+time, an optional customer, and either an in-person location or an online link/meeting-ID/passcode depending on
    which mode is picked - clicking one opens `openAppointmentModal(id)` to edit or delete it. */
@@ -3337,6 +3345,7 @@ const CAL_CATS = {
   plan:        { label:'แผนดำเนินการ',     dot:'var(--ok)' },
   delivery:    { label:'ส่งงาน/ประกัน',   dot:'var(--sun)' },
   appointment: { label:'นัดหมาย',         dot:'var(--cal-plum)' },
+  cases:       { label:'เคสบริการ',       dot:'var(--cal-teal)' },
 };
 const MONTH_TH_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 let calRefDate = new Date();
@@ -3358,8 +3367,29 @@ function calAddMonthsSafe(d, n){   // clamps the day so e.g. 31 Jan -1 month lan
   return x;
 }
 function calStartOfWeek(d){ const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); x.setHours(0,0,0,0); return x; }   // Monday-first
+// Service cases: the day a case was opened, plus its SLA due date while it is still open. An overdue one sits on today, in red, until it is closed.
+// More than two overdue become one line, so they cannot push a day's other records out of the month cell (3 chips) or the up-next list (6 rows).
+function caseCalendarEvents(){
+  const today = todayStr(), opened = [], due = [], late = [];
+  data.cases.forEach(c => {
+    const who = [c.customerName, caseUserName(c.assigneeUid, c.assigneeName)].filter(Boolean).join(' · '), open = `openCaseView('${c.id}')`;
+    opened.push({ date:c.openDate, cat:'cases', title: tl('เปิดเคส: ', 'Case opened: ') + c.name, meta:who, open });
+    if (c.status === 'closed') return;
+    const s = caseSla(c);
+    if (s.state === 'late') late.push({ date:today, due:s.due, cat:'cases', late:true, title: tl('เกินกำหนด: ', 'Overdue: ') + c.name, meta:`${s.text} · ${who}`, open });
+    else due.push({ date:s.due, cat:'cases', title: tl('ครบกำหนด: ', 'Case due: ') + c.name, meta:`${s.text} · ${who}`, open });
+  });
+  late.sort((a, b) => a.due.localeCompare(b.due));
+  const urgent = late.length <= 2 ? late : [{ date:today, cat:'cases', late:true, title: tl(`เคสเกินกำหนด ${late.length} เคส`, `${late.length} cases overdue`), meta: tl('กดเพื่อดูทั้งหมด', 'Open the list'), open:'openLateCases()' }];
+  return { alerts: [...urgent, ...due], opened };
+}
+function openLateCases(){
+  $('casesSearch').value = ''; $('casesMineFilter').value = 'all'; $('casesStatusFilter').value = 'late';
+  $('targetUserFilter').value = 'all';
+  showTab('cases');
+}
 function buildCalendarEvents(){
-  const events = [];
+  const cases = caseCalendarEvents(), events = [...cases.alerts];   // alerts first: a month cell only shows its first three
   getVisibleProjects().forEach(p => {
     const sale = isSale(p);
     if (p.startDate) events.push({ date:p.startDate, cat: sale ? 'sale' : 'project', title:p.name, meta:(sale ? 'สั่งซื้อ' : 'เซ็นสัญญา') + (p.docNo ? ' · ' + p.docNo : ''), id:p.id });
@@ -3373,6 +3403,7 @@ function buildCalendarEvents(){
     const modeText = a.mode === 'online' ? 'ออนไลน์' : 'เข้าพบลูกค้า';
     events.push({ date:a.date, cat:'appointment', title:a.title, meta:[a.time, modeText, a.customerName].filter(Boolean).join(' · '), id:a.id, isAppt:true });
   });
+  events.push(...cases.opened);
   return events;
 }
 function calFilteredEvents(){
@@ -3384,9 +3415,9 @@ function calGroupByDate(events){
   events.forEach(e => (map[e.date] = map[e.date] || []).push(e));
   return map;
 }
-function calOpen(e){ return e.isAppt ? `openAppointmentModal('${e.id}')` : `openProjectView('${e.id}')`; }
+function calOpen(e){ return e.open ? e.open : e.isAppt ? `openAppointmentModal('${e.id}')` : `openProjectView('${e.id}')`; }
 function calChip(e, mini){
-  return `<button type="button" class="${mini ? 'cal-chip-mini' : 'cal-chip'} cat-${e.cat}" onclick="${calOpen(e)}" title="${escapeHtml(e.title)}${e.meta ? ' - ' + escapeHtml(e.meta) : ''}">
+  return `<button type="button" class="${mini ? 'cal-chip-mini' : 'cal-chip'} cat-${e.cat}${e.late ? ' late' : ''}" onclick="${calOpen(e)}" title="${escapeHtml(e.title)}${e.meta ? ' - ' + escapeHtml(e.meta) : ''}">
     <span class="t">${escapeHtml(e.title)}</span>${mini ? '' : `<span class="m">${escapeHtml(e.meta || '')}</span>`}
   </button>`;
 }
@@ -3405,7 +3436,7 @@ function renderCalUpNext(){
     const d = calParseYMD(e.date), cat = CAL_CATS[e.cat];
     return `<div class="cal-agenda-row">
       <div class="cal-agenda-time">${d.getDate()} ${MONTH_TH[d.getMonth()]}</div>
-      <div class="cal-agenda-rule" style="background:${cat.dot};"></div>
+      <div class="cal-agenda-rule" style="background:${e.late ? 'var(--danger)' : cat.dot};"></div>
       <div><div class="cal-agenda-title" style="cursor:pointer;" onclick="${calOpen(e)}">${escapeHtml(e.title)}</div><div class="cal-agenda-meta">${escapeHtml(e.meta || '')}</div></div>
     </div>`;
   }).join('') : '<div class="cal-empty">ไม่มีรายการ</div>';

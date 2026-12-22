@@ -66,6 +66,9 @@ proportional. `--accent`/`--sun`/`--ok`/`--danger`/`--ink`/`--ink-soft` (`#C4623
 `#1A1714`/`#8B8178`) are unchanged - only the base surface moved, not the ink or accent colours. Dark mode follows the same
 logic with a warm-espresso base (`#241C15`) instead of the earlier cool-slate one, and wasn't part of the "too orange" report
 so its own tone is untouched.
+**Current base (third repaint, asked for by the user)**: light = near-white neutral grey (`--paper:#F4F5F6`, `--paper-dim:#E8EAEC`, `--ink-soft:#666B71`, `--sh-lo:172,177,184`), dark = near-black `#0B0B0C` with
+white `--ink`. The cream/espresso values above are history; the accent, sun and ok hues stayed. On black only the `--sh-hi` glow shapes a surface, `--line` has to be a translucent white, and
+`--ok-ink`/`--danger`/`--cal-*-ink` need their own lighter dark-mode values - give any new `*-ink` token one too.
 
 **Checkboxes inside `.field`** (the photo-set pickers, `#prjPhotoEquip`/`#prjPhotoInstall`) must be excluded from the generic
 `.field input{...}` text-input styling (`.field input:not([type="checkbox"]):not([type="radio"])`) - that rule's `width:100%`
@@ -234,7 +237,7 @@ mouse-wheel scroll in an actual browser - giving the calendar its own dedicated 
 Verify a scroll-locked header like this with a real `page.mouse.wheel()` in a test, not just a JS-assigned `scrollTop` -
 they can disagree on which element sticky treats as the scrolling ancestor.
 
-Four of five event categories are derived, read-only, from records the app already has (`buildCalendarEvents()`):
+All event categories except นัดหมาย are derived, read-only, from records the app already has (`buildCalendarEvents()`):
 - **ซื้อขาย** - a sale's own `startDate` ("สั่งซื้อ").
 - **โครงการ** - a project's `startDate` ("เซ็นสัญญา") and `endDate` ("สิ้นสุดสัญญา").
 - **แผนดำเนินการ** - every Action Plan leaf step's own due date, via the existing `planLeaves(p.plan)` helper (same one the
@@ -242,7 +245,11 @@ Four of five event categories are derived, read-only, from records the app alrea
 - **ส่งงาน/ประกัน** - each entry in a project's `deliveries[]` (by its own `date`) and the computed warranty expiry
   (`projectWarranty(p).expiry`) share one bucket, since both read as "something falls due" for the same audience.
 
-Clicking one of those four calls `openProjectView(id)` - hands off to that job's own read-only view modal, same as clicking a
+- **เคสบริการ** (`caseCalendarEvents()`, own hue `--cal-teal`) - every case on its `openDate`, and while still open also on its SLA due date (live from `caseDue()`, so it moves with the holidays). An overdue
+  case sits on **today** in red (`.late`) until closed; more than two overdue collapse into one line that opens the filtered case list, so they never crowd out the day's other records. Everyone sees
+  every case (user's decision). Alerts go first in `buildCalendarEvents()` because a month cell shows three chips. `calNavBadge` on the rail shows the same number as `caseNavBadge`. Clicking opens `openCaseView(id)`.
+
+Clicking one of the first four calls `openProjectView(id)` - hands off to that job's own read-only view modal, same as clicking a
 row on the ซื้อขาย/โครงการ list. Because none of these dates carry a time-of-day (`startDate`/`endDate`/etc. are plain
 `YYYY-MM-DD` strings), the original reference design's hourly time-grid, current-time line, and side-by-side
 overlapping-time-slot split were all left out - there's no time component to position them against - and every event instead
@@ -261,7 +268,7 @@ the original choice) was asked for specifically so the picker itself only ever o
 `"YYYY-MM"`, so `calGoToDate()` gets `+'-01'` appended (jump to the 1st of that month) and `renderCalendar()` fills the
 control back from `calRefDate` via `.slice(0,7)` rather than the full `calYMD()` string.
 
-**นัดหมาย (appointment) is the fifth category, and the one real thing this page lets you create.** Unlike the other four, it
+**นัดหมาย (appointment) is the one real thing this page lets you create.** Unlike the others, it
 has an actual time-of-day and its own Firestore collection, `pm_appointments` (`title`, `date`, `time`, `customerId`/
 `customerName`, `mode:'visit'|'online'`, `location` (mode `visit`) or `link`/`meetingId`/`passcode` (mode `online`),
 `createdBy`/`createdAt`) - scoped and rule-gated exactly like `pm_customers` (own-`createdBy` read/write for a non-admin, admin
