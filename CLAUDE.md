@@ -374,7 +374,7 @@ each - see "Handover photos" below), `pm_users` (`status` approved|pending|rejec
 `pm_auditLog`/`pm_errorLog` (immutable), `pm_appointments` (ปฏิทิน's own นัดหมาย records - see
 "ปฏิทิน (Calendar)" below; no soft delete, a real `.delete()`), `pm_travelExpenses` (ค่าเดินทาง - a personal log for every
 approved user, own-`createdBy` scoped like `pm_customers`, its one photo per trip inline on the same document rather than
-a separate collection - see "ค่าเดินทาง" below). Soft delete = `deletedAt`; the Trash tab (admin) restores / purges.
+a separate collection - see "ค่าเดินทาง" below), `pm_cases` + `pm_settings` (see "เคสบริการ" below). Soft delete = `deletedAt`; the Trash tab (admin) restores / purges.
 
 ## Menus
 ซื้อขาย (`tab-sales`, `#salesBody`) and โครงการ (`tab-projects`, `#projectsBody`) are separate menus over the same `pm_projects` collection; `renderJobs(kind)` draws both. There is no job-type select/filter/column any more: `openProjectForm(id, kind)` sets the hidden `#prjJobType` from the menu.
@@ -387,7 +387,7 @@ the scrollable `#railNavScroll` and a plain-absolute popover would get clipped t
 in the sibling BU-ABB app's CLAUDE.md for the original bug this mirrors) listing that group's real pages, built fresh on each open by
 `renderGroupPopover()` from `NAV_GROUPS`/`NAV_ICONS`/`NAV_LABELS`. Groups (names picked freely, per explicit user permission - content was specified,
 labels were not): **ซื้อขาย/โครงการ** (sales, projects, actionplan), **คลังและอุปกรณ์** (warehouse, serviceWarehouse, catalog, equipment), **ลูกค้าและบริษัท** (customers, companies),
-and **ตั้งค่า** (users, audit, trash - see below). `dashboard`, `calendar` and `travel` are the permanent top-level buttons. A group
+and **ตั้งค่า** (users, audit, trash - see below). `dashboard`, `calendar`, `cases` and `travel` are the permanent top-level buttons. A group
 button's own badge (`group1NavBadge`/`group2NavBadge`/`settingsNavBadge`) is a live aggregate of whatever alert numbers its members would have shown individually
 (`navAlertCache`, filled by `updateNavBadge()`); the same numbers are baked directly into each flyout item's markup when the popover renders,
 rather than kept as their own persistent DOM elements - a badge span that only exists while its parent innerHTML happens to be freshly rebuilt
@@ -872,6 +872,27 @@ than the plain text+`<datalist>` input it used to be - adding a new category is 
 the suggestions. `ยี่ห้อ` (`#catBrand`) on the same form was left as its original text+datalist input (not asked for, so not touched) - the two fields are
 intentionally inconsistent with each other for now. Suggested/existing values still come from the same two sources as before (`data.catalogs.map(c =>
 c.category)` and `data.warehouse.map(w => w.type)`), just read by `used()` inside the addable-select instead of building a `<datalist>`.
+
+## เคสบริการ (service cases)
+A top-level page (`tab-cases`, own rail icon because its overdue badge must always be visible) to log customer problems and close them within an SLA of 7 working days.
+- **Data**: `pm_cases` - `name` (the subject; called `name` so the generic delete/Trash/audit code works), `docNo` (`CS` + yyyymmdd + `-NNN`, from `pm_counters`), `customerId`/`customerName`,
+  `contact`, `projectId`/`projectLabel`, `equipKey`/`equipLabel`, `warrantyExpiry`, `detail`, `channel`, `assigneeUid`/`assigneeName`, `status` new|doing|closed, `openDate`, and once closed
+  `closedAt`/`closedDate`/`closedBy`/`closedByName`/`cause`/`solution`/`dueDate`. Progress notes and photos are the subcollections `updates` and `photos` (4 photos per note), loaded only when a case is opened.
+  A purge from Trash deletes both.
+- **Who**: every approved user reads all cases (user's decision, so the team can help each other). Only the creator, the assignee or an admin may change an open case; a closed one is locked and only
+  an admin can reopen it. `canEditCase()`/`canDeleteCase()` and the `pm_cases` rules must change together.
+- **SLA**: counted from the working day after `openDate`; there is no "waiting" status and the clock never pauses (user's decision). `caseDue()` is computed live from the holiday list, so adding a holiday
+  moves every open case; closing freezes it in `dueDate`. Orange at 2 working days or fewer, red when overdue.
+- **`pm_settings`** (admin writes, everyone reads): `caseHolidays` `{days:[{date,name}]}`, edited with the page's "วันหยุด" button - no public holidays are built in, and an admin sees a warning until the
+  current year has some; `team` `{members:[{id,name}]}`, a names-only copy of the approved users kept by an admin's session (`syncTeamNames()`), because a non-admin may not list `pm_users`.
+  A new user therefore appears in the assignee list after an admin has next opened the app.
+- A non-admin can pick only customers/jobs they created, so the customer is free text with suggestions, and editing keeps a linked job the editor cannot see.
+- `cases`, `caseHolidays` and `team` are bonus subscriptions like the catalogs: until the rules are published the page says so and the rest of the app keeps working.
+- **Untrusted documents**: `cleanCases()` is the single entry point for case data (list and Trash): it drops a case with an unsafe id or opening date and neutralises other bad fields, because the SLA runs on every
+  page for the badge. The rules enforce the same shapes (SDK-style ids, real dates, string sizes). Names in the log are looked up by uid in the team list, not taken from the entry. Known gap: the rules
+  check that dates are well formed, not that they are true, so a staff member calling Firestore directly could still backdate a case.
+- Because `team` hands out every user id, the `pm_users` `get` rule is limited to your own profile (or an admin).
+- **Next phases (agreed, not built)**: a one-time QR that opens a customer form (single use, expires in 24 hours, lands in a "รอตรวจสอบ" queue), then maybe Outlook e-mail intake.
 
 ## Printing
 Browser print -> "Save as PDF". `setPrintPage(css)` sets one `<style id="printPageStyle">` per print (portrait for the handover document, landscape for the Action Plan) and it is removed afterwards.

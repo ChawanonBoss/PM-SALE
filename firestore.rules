@@ -121,6 +121,96 @@ service cloud.firestore {
       allow delete: if pmIsAdmin();
     }
 
+    // เคสบริการ (service cases): shared by the team - every approved user reads every case. Only its creator, its current assignee or an admin may
+    // change it, and once closed only an admin can. Closing needs a cause, a solution and the caller's own uid. deletedAt: the creator may trash
+    // an open case; restoring and real deletes stay with the admin. The number, opening date and creator never change for a non-admin.
+    function pmCaseMember(d) {
+      return d.createdBy == request.auth.uid || d.assigneeUid == request.auth.uid;
+    }
+    function pmCaseOpenForMe(caseId) {
+      let c = get(/databases/$(database)/documents/pm_cases/$(caseId)).data;
+      return c.status != 'closed' && c.get('deletedAt', null) == null && pmCaseMember(c);
+    }
+    function pmCaseText(d, key, max) {
+      return !(key in d) || (d[key] is string && d[key].size() <= max);
+    }
+    function pmCaseDay(d, key) {   // a malformed date would break the SLA arithmetic in every open browser
+      return !(key in d) || (d[key] is string && d[key].matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'));
+    }
+    function pmCaseId(docId) {   // the shape the SDK generates: a hand-made id could carry markup into the page
+      return docId.matches('^[A-Za-z0-9]{20}$');
+    }
+    function pmValidCase(d) {
+      return d.keys().hasOnly(['docNo','name','customerId','customerName','contact','detail','projectId','projectLabel','equipKey','equipLabel','warrantyExpiry',
+          'channel','assigneeUid','assigneeName','status','openDate','createdBy','createdByName','createdAt','updatedAt',
+          'closedAt','closedDate','closedBy','closedByName','cause','solution','dueDate','deletedAt','deletedBy'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 200
+        && d.customerName is string && d.customerName.size() > 0 && d.customerName.size() <= 200
+        && d.detail is string && d.detail.size() <= 5000
+        && d.assigneeUid is string && d.assigneeUid.size() > 0
+        && d.docNo is string && d.docNo.matches('^CS[0-9]{8}-[0-9]{3,6}$')
+        && 'openDate' in d && pmCaseDay(d, 'openDate') && pmCaseDay(d, 'closedDate') && pmCaseDay(d, 'dueDate')
+        && pmCaseText(d, 'contact', 200) && pmCaseText(d, 'projectLabel', 500) && pmCaseText(d, 'equipLabel', 500)
+        && pmCaseText(d, 'assigneeName', 200) && pmCaseText(d, 'createdByName', 200)
+        && pmCaseText(d, 'cause', 2000) && pmCaseText(d, 'solution', 2000)
+        && pmCaseText(d, 'customerId', 200) && pmCaseText(d, 'projectId', 200) && pmCaseText(d, 'equipKey', 500) && pmCaseText(d, 'warrantyExpiry', 40)
+        && pmCaseText(d, 'channel', 100) && pmCaseText(d, 'createdAt', 40) && pmCaseText(d, 'updatedAt', 40) && pmCaseText(d, 'closedAt', 40)
+        && pmCaseText(d, 'closedByName', 200) && pmCaseText(d, 'deletedAt', 40) && pmCaseText(d, 'deletedBy', 200);
+    }
+    match /pm_cases/{id} {
+      allow read: if pmIsApproved();
+      allow create: if pmIsApproved() && request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'new'
+        && pmCaseId(id) && pmValidCase(request.resource.data)
+        && !request.resource.data.keys().hasAny(['closedAt','closedDate','closedBy','closedByName','cause','solution','dueDate','deletedAt','deletedBy']);
+      allow update: if pmIsAdmin()
+        || (pmIsApproved() && pmCaseMember(resource.data)
+            && resource.data.status != 'closed' && resource.data.get('deletedAt', null) == null
+            && pmValidCase(request.resource.data)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['docNo','openDate','createdBy','createdByName','createdAt'])
+            && (request.resource.data.get('deletedAt', null) == null
+                || (resource.data.createdBy == request.auth.uid && request.resource.data.get('deletedBy', null) == request.auth.uid))
+            && ((request.resource.data.status in ['new', 'doing']
+                  && !request.resource.data.keys().hasAny(['closedAt','closedDate','closedBy','closedByName','cause','solution','dueDate']))
+                || (request.resource.data.status == 'closed' && request.resource.data.get('closedBy', null) == request.auth.uid
+                  && request.resource.data.get('cause', '').size() > 0 && request.resource.data.get('solution', '').size() > 0)));
+      allow delete: if pmIsAdmin();
+
+      // Progress log and its photos: append-only, by someone who may currently change the case.
+      match /updates/{updateId} {
+        allow read: if pmIsApproved();
+        allow create: if request.resource.data.keys().hasOnly(['at','by','byName','text','photoCount'])
+          && pmCaseId(updateId) && request.resource.data.at is string && request.resource.data.at.size() <= 40
+          && request.resource.data.byName is string && request.resource.data.byName.size() <= 200
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 5000
+          && request.resource.data.photoCount is int && request.resource.data.photoCount >= 0 && request.resource.data.photoCount <= 4
+          && (pmIsAdmin() || (pmIsApproved() && pmCaseOpenForMe(id)));
+        allow update: if false;
+        allow delete: if pmIsAdmin();
+      }
+      match /photos/{photoId} {
+        allow read: if pmIsApproved();
+        allow create: if request.resource.data.keys().hasOnly(['updateId','at','by','type','data'])
+          && pmCaseId(photoId) && request.resource.data.by == request.auth.uid
+          && request.resource.data.at is string && request.resource.data.at.size() <= 40
+          // only onto one's own note; getAfter() because the note is written in the same batch
+          && request.resource.data.updateId is string && pmCaseId(request.resource.data.updateId)
+          && getAfter(/databases/$(database)/documents/pm_cases/$(id)/updates/$(request.resource.data.updateId)).data.by == request.auth.uid
+          && pmValidImageField(request.resource.data.type, request.resource.data.data)
+          && (pmIsAdmin() || (pmIsApproved() && pmCaseOpenForMe(id)));
+        allow update: if false;
+        allow delete: if pmIsAdmin();
+      }
+    }
+
+    // App settings an admin maintains and everyone reads: `caseHolidays` (days that are not working days for the case SLA) and `team` (user id +
+    // display name only, so a non-admin can pick an assignee without being able to list pm_users).
+    match /pm_settings/{id} {
+      allow read: if pmIsApproved();
+      allow create, update: if pmIsAdmin() && id in ['caseHolidays', 'team'];
+      allow delete: if false;
+    }
+
     // Company profiles (letterhead): everyone signed in can read (needed to print), only admin edits.
     match /pm_companies/{id} {
       allow read: if pmIsApproved();
@@ -250,11 +340,12 @@ service cloud.firestore {
       allow create, update, delete: if pmIsAdmin();
     }
 
-    // pm_users: your own profile is always readable (a waiting account has to see its own status); everything else needs an approved account.
+    // pm_users: your own profile is always readable (a waiting account has to see its own status); everybody else's is admin-only.
     // A brand-new sign-up may only create a 'pending' profile of role 'user'; being pre-invited by an admin (pm_pendingRoles) gives the invited role
     // already approved; the first-ever admin needs the pm_config/bootstrap marker (made by hand in the Console). Nobody can change their own role or status.
     match /pm_users/{userId} {
-      allow get: if request.auth != null && (request.auth.uid == userId || pmIsApproved());
+      // Only your own, or any for an admin: pm_settings/team gives every approved user all user ids, which must not open the profiles (e-mail, phone).
+      allow get: if request.auth != null && (request.auth.uid == userId || pmIsAdmin());
       // list (the whole-collection query behind the "ผู้ใช้งาน" admin page) is admin-only - a non-admin's own client
       // listener only ever subscribes to their own single document now (covered by `get` above, not `list`), so there's
       // no legitimate non-admin case left that needs this. The bootstrap branch is the one-time "am I the first user"

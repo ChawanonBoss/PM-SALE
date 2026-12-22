@@ -150,6 +150,12 @@
   .icon-btn:disabled, .icon-btn.delete-btn:disabled, .icon-btn.pdf-btn:disabled{ color:var(--ink-soft); background:var(--paper); box-shadow:none; opacity:.55; cursor:not-allowed; transform:none; }
   .icon-btn:disabled:hover{ color:var(--ink-soft); box-shadow:none; }
   .row-actions{ display:flex; gap:6px; justify-content:flex-end; }
+  .case-steps{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .case-steps .badge{ font-size:13px; padding:6px 14px; }
+  .case-info-row{ display:grid; grid-template-columns:130px 1fr; gap:10px; padding:5px 0; font-size:13.5px; overflow-wrap:anywhere; }
+  .case-text{ white-space:pre-wrap; overflow-wrap:anywhere; }
+  .case-head{ font-size:14px; font-weight:700; margin-top:18px; }
+  .case-log-row{ padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
   tr.job-row{ cursor:pointer; }
 
   /* ---- Gate ---- */
@@ -727,6 +733,11 @@
         <span class="nav-count-badge" id="group1NavBadge" style="display:none;"></span>
         <span class="nav-tooltip">ซื้อขาย/โครงการ</span>
       </button>
+      <button class="nav-item" data-tab="cases">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 16a2 2 0 0 1-2 2h-1v-6h3z"/><path d="M3 16a2 2 0 0 0 2 2h1v-6H3z"/><path d="M19 18a4 4 0 0 1-4 3h-2"/></svg>
+        <span class="nav-count-badge" id="caseNavBadge" style="display:none;"></span>
+        <span class="nav-tooltip">เคสบริการ</span>
+      </button>
       <button class="nav-item" data-group="group2">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
         <span class="nav-count-badge" id="group2NavBadge" style="display:none;"></span>
@@ -1194,6 +1205,35 @@
         </div>
       </div>
 
+      <!-- เคสบริการ -->
+      <div id="tab-cases" class="tab-panel" style="display:none;">
+        <div class="stat-grid" id="caseStats"></div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>เคสทั้งหมด <span class="count-pill" id="casesCount"></span></h3>
+            <div class="filter-bar">
+              <input type="text" id="casesSearch" class="filter-control" placeholder="ค้นหาเลขที่เคส, เรื่อง, ลูกค้า, Serial" style="width:250px;">
+              <select id="casesStatusFilter" class="filter-control" aria-label="สถานะ">
+                <option value="all">ทุกสถานะ</option><option value="open">ยังไม่ปิด</option><option value="new">รับเรื่อง</option><option value="doing">กำลังดำเนินการ</option>
+                <option value="soon">ใกล้ครบกำหนด</option><option value="late">เกินกำหนด</option><option value="closed">ปิดเคส</option>
+              </select>
+              <select id="casesMineFilter" class="filter-control" aria-label="เคสของใคร"><option value="all">เคสของทุกคน</option><option value="mine">เคสของฉัน</option></select>
+              <button class="btn" id="casesCreateBtn" type="button">+ เปิดเคส</button>
+              <button class="btn outline" type="button" id="casesHolidayBtn" style="display:none;">วันหยุด</button>
+              <button class="btn outline" type="button" id="casesExportBtn">ส่งออก Excel</button>
+              <button class="btn outline" type="button" id="casesClearBtn">เคลียร์</button>
+            </div>
+          </div>
+          <p class="panel-note">กำหนดเสร็จภายใน 7 วันทำการ ไม่นับเสาร์ อาทิตย์ และวันหยุด เคสที่ใกล้หรือเกินกำหนดแสดงก่อน</p>
+          <p class="panel-note" id="casesHolidayWarn" style="display:none; color:var(--danger);"></p>
+          <div class="table-scroll"><table class="m-cards">
+            <thead><tr><th>เลขที่เคส</th><th>เรื่อง</th><th>ลูกค้า</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th><th>กำหนดเสร็จ</th><th>SLA</th></tr></thead>
+            <tbody id="casesBody"></tbody>
+          </table></div>
+          <div class="pager" id="casesPager"></div>
+        </div>
+      </div>
+
       <!-- Companies -->
       <div id="tab-companies" class="tab-panel" style="display:none;">
         <div class="panel">
@@ -1380,6 +1420,7 @@
                 <option value="warehouse">อุปกรณ์ในโกดัง</option>
                 <option value="serviceWarehouse">บริการในโกดังบริการ</option>
                 <option value="catalogs">Catalog สินค้า</option>
+                <option value="cases">เคสบริการ</option>
               </select>
               <button class="btn outline" id="trashRefreshBtn" type="button">รีเฟรช</button>
               <button class="btn outline" type="button" id="trashClearBtn">เคลียร์</button>
@@ -1900,6 +1941,77 @@
 </div>
 
 <!-- Customer form modal -->
+<!-- เคสบริการ: follow-up view (the edit form comes after it so it stacks on top) -->
+<div class="modal-overlay" id="caseViewModal" style="display:none;">
+  <div class="modal" style="max-width:640px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><span class="docno" id="cvDocNo"></span><span id="cvSla"></span></div>
+    <h3 class="serif" id="cvTitle" style="font-size:19px; margin:10px 0 12px; overflow-wrap:anywhere;"></h3>
+    <div class="case-steps" id="cvSteps"></div>
+    <div id="cvInfo"></div>
+    <div class="case-head">ความคืบหน้า</div>
+    <div id="cvLog"></div>
+    <p class="cell-sub" id="cvReadOnly" style="margin-top:14px;"></p>
+    <div id="cvEditor">
+      <div class="field" style="margin-top:14px;"><label for="cvText">เพิ่มความคืบหน้า</label><textarea id="cvText" maxlength="2000"></textarea></div>
+      <div class="photo-grid" id="cvPhotoGrid" style="grid-template-columns:repeat(auto-fill, minmax(100px, 1fr));"></div>
+      <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+        <input type="file" id="cvPhotoInput" accept="image/*" multiple style="display:none;">
+        <button class="btn outline" type="button" id="cvPhotoBtn">+ แนบรูป</button>
+        <button class="btn outline" type="button" id="cvSaveBtn">บันทึกความคืบหน้า</button>
+      </div>
+      <div class="case-head" style="border-top:1px solid var(--line); padding-top:16px;">ปิดเคส</div>
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="field"><label for="cvCause">สาเหตุ *</label><textarea id="cvCause" maxlength="2000"></textarea></div>
+        <div class="field"><label for="cvSolution">วิธีแก้ไข *</label><textarea id="cvSolution" maxlength="2000"></textarea></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end;"><button class="btn" type="button" id="cvCloseCaseBtn">ปิดเคส</button></div>
+    </div>
+    <div class="modal-actions" style="flex-wrap:wrap;">
+      <button class="btn danger" type="button" id="cvDeleteBtn" style="margin-right:auto;">ลบ</button>
+      <button class="btn outline" type="button" id="cvReopenBtn">เปิดเคสอีกครั้ง</button>
+      <button class="btn outline" type="button" id="cvStartBtn">เริ่มดำเนินการ</button>
+      <button class="btn outline" type="button" id="cvEditBtn">แก้ไข</button>
+      <button class="btn outline" type="button" id="cvDismissBtn">ออก</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="caseModal" style="display:none;">
+  <div class="modal" style="max-width:640px;">
+    <h3 class="serif" id="caseModalTitle" style="font-size:19px; margin-bottom:14px;">เปิดเคสใหม่</h3>
+    <form id="caseForm">
+      <div class="form-grid">
+        <div class="field full"><label for="caseName">เรื่อง *</label><input type="text" id="caseName" maxlength="200" required></div>
+        <div class="field"><label for="caseCustomer">ลูกค้า * (เลือก หรือพิมพ์เอง)</label><input type="text" id="caseCustomer" list="caseCustomerList" maxlength="200" autocomplete="off" required><datalist id="caseCustomerList"></datalist></div>
+        <div class="field"><label for="caseContact">ผู้ติดต่อ / เบอร์โทร</label><input type="text" id="caseContact" maxlength="200"></div>
+        <div class="field"><label for="caseProject">โครงการ / ซื้อขาย (ถ้ามี)</label><select id="caseProject"></select></div>
+        <div class="field"><label for="caseEquip">อุปกรณ์ / Serial (ถ้ามี)</label><select id="caseEquip"></select></div>
+        <div class="full" id="caseWarranty" style="display:none;"></div>
+        <div class="field full"><label for="caseDetail">รายละเอียดปัญหา *</label><textarea id="caseDetail" maxlength="5000" required></textarea></div>
+        <div class="field"><label for="caseChannel">ช่องทางที่แจ้ง</label><select id="caseChannel"></select></div>
+        <div class="field"><label for="caseAssignee">ผู้รับผิดชอบ *</label><select id="caseAssignee" required></select></div>
+        <div class="full" style="font-size:13px;"><span>กำหนดเสร็จ</span>: <b id="caseDueHint"></b> <span>(7 วันทำการ)</span></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn outline" type="button" id="caseCancelBtn">ยกเลิก</button>
+        <button class="btn" type="submit" id="caseSaveBtn">เปิดเคส</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="modal-overlay" id="holidayModal" style="display:none;">
+  <div class="modal" style="max-width:520px;">
+    <h3 class="serif" style="font-size:19px; margin-bottom:6px;">วันหยุด</h3>
+    <p class="cell-sub" style="margin-bottom:14px;">วันที่ไม่นับเป็นวันทำการของเคสบริการ (ไม่ต้องกรอกเสาร์-อาทิตย์)</p>
+    <form id="holidayForm" class="form-grid" style="margin-bottom:10px;">
+      <div class="field"><label>วันที่ *</label><div class="date-edit-wrap"><input type="date" id="holidayDate" aria-label="วันที่"><span class="date-display placeholder" id="holidayDateText">dd/mm/yyyy</span></div></div>
+      <div class="field"><label for="holidayName">ชื่อวันหยุด</label><input type="text" id="holidayName" maxlength="100"></div>
+      <div class="full" style="display:flex; justify-content:flex-end;"><button class="btn" type="submit" id="holidayAddBtn">+ เพิ่มวันหยุด</button></div>
+    </form>
+    <div class="table-scroll"><table style="min-width:0;"><thead><tr><th>วันที่</th><th>ชื่อวันหยุด</th><th></th></tr></thead><tbody id="holidayBody"></tbody></table></div>
+    <div class="modal-actions"><button class="btn outline" type="button" id="holidayCloseBtn">ปิด</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="customerModal" style="display:none;">
   <div class="modal">
     <h3 class="serif" id="customerModalTitle" style="font-size:19px; margin-bottom:18px;">เพิ่มลูกค้า</h3>
@@ -1982,13 +2094,13 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.28.4';
+const APP_VERSION = '1.29.0';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
   projects:'pm_projects', customers:'pm_customers', companies:'pm_companies',
   warehouse:'pm_warehouse', serviceWarehouse:'pm_serviceWarehouse', files:'pm_files', photos:'pm_photos', catalogs:'pm_catalogs', catalogChunks:'pm_catalogChunks', counters:'pm_counters', users:'pm_users', pending:'pm_pendingRoles', audit:'pm_auditLog', errors:'pm_errorLog', appointments:'pm_appointments',
-  travel:'pm_travelExpenses'
+  travel:'pm_travelExpenses', cases:'pm_cases', settings:'pm_settings'
 };
 const LOGIN_TS_KEY = 'pm-sale-login-ts';
 const SESSION_MAX_AGE_MS = 4 * 60 * 60 * 1000;
@@ -2066,7 +2178,7 @@ let currentTab = 'dashboard';
 let authMode = 'signin';
 let pendingSignupName = '';
 let justLoggedInViaForm = false;
-const data = { projects:[], customers:[], companies:[], warehouse:[], serviceWarehouse:[], catalogs:[], users:[], pending:[], audit:[], errors:[], appointments:[], travel:[] };
+const data = { projects:[], customers:[], companies:[], warehouse:[], serviceWarehouse:[], catalogs:[], users:[], pending:[], audit:[], errors:[], appointments:[], travel:[], cases:[], caseHolidays:[], team:[] };
 let unsubscribers = [];
 let loaded = {};
 let loadingWatchdog = null;   // see attachRealtimeListeners() - forces the "กำลังโหลดข้อมูล..." block to clear even if one collection's first snapshot never arrives
@@ -2235,6 +2347,22 @@ const I18N_EN = {
   'ค้นหาบริษัท, ผู้ติดต่อ, เลขผู้เสียภาษี':'Search company, contact, tax ID',
   'ค้นหาชื่อ, อีเมล':'Search name, email',
   'ค้นหาผู้ทำรายการ, รายการ, รายละเอียด':'Search by user, action, details',
+  // เคสบริการ
+  'เคสบริการ':'Service cases', 'รับปัญหาจากลูกค้า ติดตาม และปิดเคสภายใน 7 วันทำการ':'Log customer problems, follow up and close within 7 working days', 'เคสทั้งหมด':'All cases', 'เลขที่เคส':'Case no.',
+  'เรื่อง':'Subject', 'กำหนดเสร็จ':'Due date', 'รับเรื่อง':'Received', 'ปิดเคส':'Close case',
+  'เกินกำหนด':'Overdue', 'ยังไม่ปิด':'Open', 'เคสของทุกคน':'Everyone\'s cases', 'เคสของฉัน':'My cases',
+  '+ เปิดเคส':'+ New case', 'วันหยุด':'Holidays', 'ยังไม่มีเคส':'No cases yet', 'ยังไม่เริ่มดำเนินการ':'Not started yet',
+  'กำลังแก้ไขให้ลูกค้า':'Being worked on', 'เหลือไม่เกิน 2 วันทำการ':'2 working days or fewer left', 'เกิน 7 วันทำการ':'Past 7 working days', 'กำหนดเสร็จภายใน 7 วันทำการ ไม่นับเสาร์ อาทิตย์ และวันหยุด เคสที่ใกล้หรือเกินกำหนดแสดงก่อน':'Due within 7 working days, not counting weekends and holidays. Cases due soon or overdue come first',
+  'ค้นหาเลขที่เคส, เรื่อง, ลูกค้า, Serial':'Search case no., subject, customer, serial', 'กดเพื่อดูรายละเอียดเคส':'Click to view the case', 'เปิดเคสใหม่':'New case', 'แก้ไขเคส':'Edit case',
+  'เปิดเคส':'Open case', 'เปิดเคสอีกครั้ง':'Reopen case', 'เริ่มดำเนินการ':'Start work', 'เรื่อง *':'Subject *',
+  'ลูกค้า * (เลือก หรือพิมพ์เอง)':'Customer * (pick or type)', 'ผู้ติดต่อ / เบอร์โทร':'Contact / phone', 'โครงการ / ซื้อขาย (ถ้ามี)':'Project / sale (if any)', 'อุปกรณ์ / Serial (ถ้ามี)':'Equipment / serial (if any)',
+  'รายละเอียดปัญหา *':'Problem details *', 'รายละเอียดปัญหา':'Problem details', 'ช่องทางที่แจ้ง':'Reported via', 'ผู้รับผิดชอบ *':'Assignee *',
+  '(7 วันทำการ)':'(7 working days)', 'เพิ่มความคืบหน้า':'Add progress', 'บันทึกความคืบหน้า':'Save progress', '+ แนบรูป':'+ Attach photos',
+  'สาเหตุ':'Cause', 'วิธีแก้ไข':'Solution', 'สาเหตุ *':'Cause *', 'วิธีแก้ไข *':'Solution *',
+  'การรับประกัน':'Warranty', 'โครงการ / ซื้อขาย':'Project / sale', 'ออก':'Exit', 'โทรศัพท์':'Phone',
+  'แจ้งหน้างาน':'On site', 'อื่น ๆ':'Other', 'ชื่อวันหยุด':'Holiday name', '+ เพิ่มวันหยุด':'+ Add holiday',
+  'ยังไม่มีวันหยุด':'No holidays yet', 'วันที่ไม่นับเป็นวันทำการของเคสบริการ (ไม่ต้องกรอกเสาร์-อาทิตย์)':'Days that do not count as working days for service cases (weekends need not be entered)', 'เคสนี้ปิดแล้ว มีเฉพาะผู้ดูแลระบบที่เปิดอีกครั้งได้':'This case is closed. Only an admin can reopen it', 'ดูได้อย่างเดียว แก้ไขได้เฉพาะผู้เปิดเคส ผู้รับผิดชอบ และผู้ดูแลระบบ':'View only. The person who opened it, the assignee and admins can edit',
+  'โหลดความคืบหน้าไม่สำเร็จ':'Could not load progress', 'อุปกรณ์':'Equipment', 'กำลังโหลด...':'Loading...',
 };
 let currentLang = 'th';
 // Thai month names appear constantly INSIDE otherwise-dynamic strings (fmtDate() -> "24 ก.ย. 2569", never matchable as a whole
@@ -2418,6 +2546,7 @@ $('navGroupPopover').addEventListener('pointerleave', scheduleNavGroupClose);
 
 const TITLES = {
   dashboard:['แดชบอร์ด','สรุปสถานะซื้อขาย/โครงการทั้งหมด'],
+  cases:['เคสบริการ','รับปัญหาจากลูกค้า ติดตาม และปิดเคสภายใน 7 วันทำการ'],
   calendar:['ปฏิทิน','วันที่สำคัญของซื้อขาย/โครงการทั้งหมด - วันสั่งซื้อ/เซ็นสัญญา สิ้นสุดสัญญา ส่งงาน ประกัน และแผนดำเนินการ'],
   sales:['ซื้อขาย','บันทึกรายการซื้อขาย เลือกสินค้าจากโกดัง ตัดสต็อกเมื่อส่งของ และพิมพ์เอกสารส่งมอบงานเป็น PDF'],
   projects:['โครงการ','บันทึกโครงการ เลือกอุปกรณ์จากโกดัง ส่งข้อมูลไปที่ Action Plan แบ่งงวดส่งงาน และพิมพ์เอกสารส่งมอบงานเป็น PDF'],
@@ -2458,7 +2587,7 @@ document.querySelectorAll('.nav-item[data-tab]').forEach(btn => btn.addEventList
 function renderActiveTab(){
   const fn = {
     dashboard:renderDashboard, calendar:renderCalendar, sales:renderSales, projects:renderProjects, actionplan:renderActionPlan, equipment:renderEquipment, warehouse:renderWarehouse, serviceWarehouse:renderServiceWarehouse, catalog:renderCatalogs,
-    customers:renderCustomers, companies:renderCompanies, users:renderUsers, audit:renderAudit, photos:renderPhotos, travel:renderTravel
+    customers:renderCustomers, companies:renderCompanies, users:renderUsers, audit:renderAudit, photos:renderPhotos, travel:renderTravel, cases:renderCases
   }[currentTab];
   if (fn) fn();
   updateNavBadge();
@@ -2478,6 +2607,7 @@ const PAGER_UI = {
   serviceWarehouse: { el:'serviceWarehousePager', render: () => renderServiceWarehouse(), filters:['serviceWarehouseSearch','serviceWarehouseBrandFilter','serviceWarehouseTypeFilter'] },
   travel:    { el:'travelPager',    render: () => renderTravel(),       filters:['travelSearch','travelMonthFilter','travelYearFilter'] },
   customers: { el:'customersPager', render: () => renderCustomers(),    filters:['customersSearch','customersTypeFilter','customersSortFilter'] },
+  cases:     { el:'casesPager',     render: () => renderCases(),        filters:['casesSearch','casesStatusFilter','casesMineFilter'] },
   catalogs:  { el:'catalogPager',   render: () => renderCatalogs(),     filters:['catalogSearch','catalogBrandFilter'] },
   companies: { el:'companiesPager', render: () => renderCompanies(),    filters:[] },
   users:     { el:'usersPager',     render: () => renderUsers(),        filters:['usersSearch'] },
@@ -2531,6 +2661,7 @@ function filterGroups(){
     { btn:'catalogClearBtn',   fields:{ catalogSearch:'', catalogBrandFilter:'all' }, render: renderCatalogs },
     { btn:'warehouseClearBtn', fields:{ warehouseSearch:'', warehouseBrandFilter:'all', warehouseTypeFilter:'all', warehouseSortFilter:'name' }, render: renderWarehouse },
     { btn:'customersClearBtn', fields:{ customersSearch:'', customersTypeFilter:'all', customersSortFilter:'name' }, render: renderCustomers },
+    { btn:'casesClearBtn',     fields:{ casesSearch:'', casesStatusFilter:'all', casesMineFilter:'all' }, render: renderCases },
     { btn:'usersClearBtn',     fields:{ usersSearch:'' }, render: renderUsers },
     { btn:'auditClearBtn',     fields:{ auditSearch:'', auditActionFilter:'all' }, render: renderAudit },
     { btn:'trashClearBtn',     fields:{ trashTypeFilter:'all' }, render: renderTrash },
@@ -2607,7 +2738,7 @@ applyAria();
 function onAnyUpdate(){
   if (renderQueued) return;
   renderQueued = true;
-  requestAnimationFrame(() => { renderQueued = false; refreshTargetUserFilter(); renderActiveTab(); syncDocCounters(); });
+  requestAnimationFrame(() => { renderQueued = false; refreshTargetUserFilter(); renderActiveTab(); refreshCaseModals(); syncDocCounters(); syncTeamNames(); });
 }
 // A regular user only sees their own projects, so when pm_counters/<SO20260921> does not exist yet their next number could repeat one an admin
 // already used. The admin's session (which sees everything) therefore raises each day's counter to the highest number in use, once per change.
@@ -2909,6 +3040,13 @@ function attachRealtimeListeners(){
   unsubscribers.push(db.collection(COL.catalogs).onSnapshot(
     snap => { catalogsUnavailable = false; data.catalogs = mapDocs(snap); onAnyUpdate(); },
     () => { catalogsUnavailable = true; data.catalogs = []; onAnyUpdate(); }));
+  // เคสบริการ + its settings: bonus subscriptions like catalogs above, so the rest of the app keeps working until the new rules are published.
+  // Every approved user sees every case (not scoped) - see the pm_cases rule.
+  unsubscribers.push(db.collection(COL.cases).onSnapshot(
+    snap => { casesUnavailable = false; data.cases = cleanCases(mapDocs(snap)); onAnyUpdate(); },
+    () => { casesUnavailable = true; data.cases = []; onAnyUpdate(); }));
+  unsubscribers.push(db.collection(COL.settings).doc('caseHolidays').onSnapshot(d => { data.caseHolidays = (d.exists && d.data().days) || []; onAnyUpdate(); }, () => {}));
+  unsubscribers.push(db.collection(COL.settings).doc('team').onSnapshot(d => { data.team = (d.exists && d.data().members) || []; loaded.team = true; onAnyUpdate(); }, () => {}));
   // Admin reads the whole collection (needed for the "ผู้ใช้งาน" management page); a non-admin only ever needs their
   // OWN profile doc (their self-view of "ผู้ใช้งาน", userFullNameTH() for the sidebar/ค่าเดินทาง claim header), so
   // their subscription is scoped to a single document instead of the full collection - closes a real data leak where
@@ -3092,6 +3230,8 @@ function updateNavBadge(){
   setNavBadge('group1NavBadge', navAlertCache.projects + planN, a.planLate > 0);
   setNavBadge('group2NavBadge', navAlertCache.equipment, false);
   setNavBadge('settingsNavBadge', navAlertCache.users, false);
+  const ca = caseAlerts();
+  setNavBadge('caseNavBadge', ca.soon + ca.late, ca.late > 0);
   if ($('navGroupPopover').style.display !== 'none') renderGroupPopover($('navGroupPopover').dataset.openGroup);   // keep an already-open flyout's numbers live too
 }
 document.querySelectorAll('.subtab-item[data-dashjob]').forEach(btn => btn.addEventListener('click', () => { dashJobFilter = btn.dataset.dashjob; renderDashboard(); }));
@@ -4948,7 +5088,7 @@ function renderEquipment(){
 ['equipmentSearch','equipmentWarrantyFilter','equipmentTypeFilter'].forEach(id => $(id).addEventListener('input', renderEquipment));
 
 /* ====== Soft delete (shared by projects / customers / companies) ====== */
-const ENTITY_LABEL = { catalogs:'Catalog สินค้า', projects:'ซื้อขาย/โครงการ', customers:'ลูกค้า', companies:'บริษัท', warehouse:'อุปกรณ์ในโกดัง', serviceWarehouse:'บริการในโกดังบริการ', travel:'ค่าเดินทาง' };
+const ENTITY_LABEL = { catalogs:'Catalog สินค้า', projects:'ซื้อขาย/โครงการ', customers:'ลูกค้า', companies:'บริษัท', warehouse:'อุปกรณ์ในโกดัง', serviceWarehouse:'บริการในโกดังบริการ', travel:'ค่าเดินทาง', cases:'เคสบริการ' };
 function entityName(type, x){ return x.name || '-'; }
 function deleteEntity(type, id){
   const x = data[type].find(r => r.id === id);
@@ -5847,9 +5987,12 @@ const EXPORTS = {
     'Serial Number': (w.serials || []).join('\n'), 'จำนวนครั้งที่เบิก/คืน': warehouseHistoryCount(w), 'หมายเหตุ': w.note || '' })),
   serviceWarehouse: () => (lastList.serviceWarehouse || []).map(s => ({ 'Part': s.part || '', 'ซัพพลายเออร์': s.brand || '', 'ประเภทงาน': s.type || '', 'ชื่อบริการ': s.name || '', 'หมายเหตุ': s.note || '' })),
   customers: () => (lastList.customers || []).map(c => ({ 'ชื่อลูกค้า': c.name || '', 'ประเภท': CUSTOMER_TYPES[c.type] || CUSTOMER_TYPES.private, 'เลขที่ผู้เสียภาษี': c.type === 'gov' ? '' : (c.taxId || ''), 'ที่อยู่': c.address || '',
-    'ผู้ติดต่อ': c.contactName || '', 'เบอร์ติดต่อ': c.contactPhone || '', 'จำนวนรายการ': projectCountForCustomer(c) }))
+    'ผู้ติดต่อ': c.contactName || '', 'เบอร์ติดต่อ': c.contactPhone || '', 'จำนวนรายการ': projectCountForCustomer(c) })),
+  cases: () => (lastList.cases || []).map(c => { const s = caseSla(c); return { 'เลขที่เคส': c.docNo || '', 'เรื่อง': c.name || '', 'ลูกค้า': c.customerName || '', 'ผู้ติดต่อ': c.contact || '', 'โครงการ/ซื้อขาย': c.projectLabel || '', 'อุปกรณ์': c.equipLabel || '',
+    'ช่องทาง': c.channel || '', 'รายละเอียด': c.detail || '', 'ผู้รับผิดชอบ': c.assigneeName || '', 'สถานะ': (CASE_STATUS[c.status] || CASE_STATUS.new)[0], 'วันที่เปิด': excelDate(c.openDate), 'กำหนดเสร็จ': excelDate(s.due),
+    'วันที่ปิด': excelDate(c.closedDate), 'SLA': s.text, 'สาเหตุ': c.cause || '', 'วิธีแก้ไข': c.solution || '', 'ผู้เปิดเคส': c.createdByName || '' }; })
 };
-const EXPORT_NAMES = { sales: ['ซื้อขาย', 'ซื้อขาย'], projects: ['โครงการ', 'โครงการ'], equipment: ['อุปกรณ์และการรับประกัน', 'การรับประกัน'], warehouse: ['โกดังสินค้า', 'โกดัง'], serviceWarehouse: ['โกดังบริการ', 'โกดังบริการ'], customers: ['รายชื่อลูกค้า', 'ลูกค้า'] };
+const EXPORT_NAMES = { cases: ['เคสบริการ', 'เคสบริการ'], sales: ['ซื้อขาย', 'ซื้อขาย'], projects: ['โครงการ', 'โครงการ'], equipment: ['อุปกรณ์และการรับประกัน', 'การรับประกัน'], warehouse: ['โกดังสินค้า', 'โกดัง'], serviceWarehouse: ['โกดังบริการ', 'โกดังบริการ'], customers: ['รายชื่อลูกค้า', 'ลูกค้า'] };
 Object.keys(EXPORTS).forEach(k => $(k + 'ExportBtn').addEventListener('click', () => exportExcel(EXPORT_NAMES[k][0], EXPORT_NAMES[k][1], EXPORTS[k]())));
 
 /* ---- project attachments: one document per file in pm_files (bytes stored as base64, like logos/avatars/catalogs; no Firebase Storage).
@@ -6527,6 +6670,450 @@ $('customerForm').addEventListener('submit', async e => {
   }catch(err){ setSync('error'); toast('บันทึกไม่สำเร็จ'); }
 });
 
+/* ====== เคสบริการ (service cases): customer problems, tracked against an SLA of 7 working days ======
+   Shared by the whole team: every approved user reads every case, but only its creator, its assignee or an admin may change it, and a closed
+   case is locked for everyone but an admin (firestore.rules enforces the same). Progress notes and their photos live in the `updates` / `photos`
+   subcollections and are fetched only when a case is opened, so the shared list listener stays light. The title is stored as `name` so the
+   generic delete / Trash / audit code works on a case without special-casing. See "เคสบริการ" in CLAUDE.md. */
+const CASE_SLA_DAYS = 7;
+const CASE_SOON_DAYS = 2;   // flagged orange when this many working days (or fewer) are left
+const CASE_MAX_PHOTOS = 4;  // per progress note
+const CASE_STATUS = { new:['รับเรื่อง','pending'], doing:['กำลังดำเนินการ','doing'], closed:['ปิดเคส','ended'] };
+const CASE_CHANNELS = ['โทรศัพท์', 'LINE', 'อีเมล', 'แจ้งหน้างาน', 'อื่น ๆ'];
+let casesUnavailable = false;
+const tl = (th, en) => currentLang === 'en' ? en : th;   // composite strings can't go through the I18N_EN overlay (see "Language" in CLAUDE.md)
+
+// Every case passes through here before anything uses it. firestore.rules refuses malformed cases, but one bad document must never be able to
+// inject markup through its id (ids go into inline onclick) or break the SLA arithmetic, which runs on every page for the badge.
+const isSafeId = id => /^[A-Za-z0-9_-]+$/.test(id);
+const isIsoDay = v => typeof v === 'string' && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) && !isNaN(Date.parse(v));
+function cleanCases(list){
+  return list.filter(c => isSafeId(c.id) && isIsoDay(c.openDate)).map(c => {
+    const o = {};
+    Object.entries(c).forEach(([k, v]) => { if (typeof v === 'string') o[k] = v; });
+    ['closedDate', 'dueDate', 'warrantyExpiry'].forEach(k => { if (!isIsoDay(o[k])) o[k] = ''; });
+    if (!Object.hasOwn(CASE_STATUS, o.status)) o.status = 'new';
+    return o;
+  });
+}
+
+/* ---- working days: Monday-Friday minus the holidays an admin entered. Plain YYYY-MM-DD strings, computed in UTC so no timezone can shift a day ---- */
+const isoAddDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
+function isWorkday(iso){
+  const dow = new Date(Date.parse(iso)).getUTCDay();
+  return dow !== 0 && dow !== 6 && !data.caseHolidays.some(h => h.date === iso);
+}
+function addWorkdays(iso, n){
+  let d = iso;
+  while (n > 0){ d = isoAddDays(d, 1); if (isWorkday(d)) n--; }
+  return d;
+}
+function workdaysBetween(from, to){   // working days after `from`, up to and including `to` (bounded: ten years)
+  let n = 0;
+  for (let d = from, i = 0; d < to && i < 3660; i++){ d = isoAddDays(d, 1); if (isWorkday(d)) n++; }
+  return n;
+}
+// An open case follows the current holiday list; closing freezes its due date, so a holiday added later can't rewrite a finished result.
+function caseDue(c){ return c.status === 'closed' && c.dueDate ? c.dueDate : addWorkdays(c.openDate, CASE_SLA_DAYS); }
+function caseSla(c){
+  const due = caseDue(c);
+  if (c.status === 'closed'){
+    const used = workdaysBetween(c.openDate, c.closedDate || c.openDate), late = (c.closedDate || '') > due;
+    return { due, state:'closed', badge: late ? 'expired' : 'ok', text: late ? tl(`เสร็จช้า ${used} วัน`, `Late, ${used} days`) : used ? tl(`เสร็จใน ${used} วัน`, `Done in ${used} days`) : tl('เสร็จในวันเดียว', 'Done same day') };
+  }
+  const today = todayStr();
+  if (today > due){
+    const n = workdaysBetween(due, today);
+    return { due, state:'late', badge:'expired', text: n ? tl(`เกินกำหนด ${n} วัน`, `${n} days overdue`) : tl('เกินกำหนด', 'Overdue') };
+  }
+  const left = workdaysBetween(today, due);
+  return { due, state: left <= CASE_SOON_DAYS ? 'soon' : 'ok', badge: left <= CASE_SOON_DAYS ? 'soon' : 'ok', text: left ? tl(`เหลือ ${left} วัน`, `${left} days left`) : tl('ครบกำหนดวันนี้', 'Due today') };
+}
+const caseStatusBadge = c => { const s = CASE_STATUS[c.status] || CASE_STATUS.new; return `<span class="badge ${s[1]}">${s[0]}</span>`; };
+const caseSlaBadge = c => { const s = caseSla(c); return `<span class="badge ${s.badge}">${s.text}</span>`; };
+const canEditCase = c => currentUserRole === 'admin' || (c.status !== 'closed' && [c.createdBy, c.assigneeUid].includes(currentUserUid));
+const canDeleteCase = c => currentUserRole === 'admin' || (c.status !== 'closed' && c.createdBy === currentUserUid);
+const myDisplayName = () => userFullNameTH(data.users.find(u => u.id === currentUserUid)) || currentUserName || 'ผู้ใช้งาน';
+// Names in the log come from the team list by user id; the copy stored on the entry is only a fallback (somebody who has left), since a client writes it.
+const caseUserName = (uid, stored) => { const m = caseTeam().find(x => x.id === uid); return m ? m.name : stored || '-'; };
+function caseWhen(iso){ const d = new Date(iso); return isNaN(d) ? '-' : `${fmtDate(calYMD(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+function caseAlerts(){
+  const r = { soon:0, late:0 };
+  data.cases.forEach(c => { const s = caseSla(c).state; if (s in r) r[s]++; });
+  return r;
+}
+function caseSaveError(err){ return err && /permission|insufficient/i.test((err.code || '') + ' ' + (err.message || '')) ? 'บันทึกไม่ได้: ไม่มีสิทธิ์แก้เคสนี้ หรือยังไม่ได้เผยแพร่กฎ Firestore ชุดใหม่' : 'บันทึกไม่สำเร็จ'; }
+
+/* ---- who can be assigned: a non-admin may not list pm_users, so an admin's session keeps a names-only copy in pm_settings/team ---- */
+const teamFromUsers = () => data.users.filter(u => (u.status || 'approved') === 'approved')
+  .map(u => ({ id: u.id, name: userFullNameTH(u) || 'ผู้ใช้งาน' })).sort((a, b) => a.id < b.id ? -1 : 1);
+let teamSyncSig = '';
+function syncTeamNames(){
+  if (currentUserRole !== 'admin' || !loaded.users || !loaded.team || !data.users.length) return;
+  const members = teamFromUsers(), sig = JSON.stringify(members);
+  if (sig === teamSyncSig || sig === JSON.stringify(data.team.map(m => ({ id: m.id, name: m.name })))) return;
+  teamSyncSig = sig;
+  db.collection(COL.settings).doc('team').set({ members }).catch(() => { teamSyncSig = ''; });
+}
+function caseTeam(){
+  const list = (currentUserRole === 'admin' ? teamFromUsers() : data.team).slice();
+  if (!list.some(m => m.id === currentUserUid)) list.push({ id: currentUserUid, name: myDisplayName() });
+  return list.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/* ---- list ---- */
+function renderCases(){
+  const q = $('casesSearch').value.trim().toLowerCase(), st = $('casesStatusFilter').value, mine = $('casesMineFilter').value === 'mine', who = getTargetSel();
+  const involves = (c, uid) => c.createdBy === uid || c.assigneeUid === uid;
+  const base = data.cases
+    .filter(c => currentUserRole !== 'admin' || who === 'all' || involves(c, who))
+    .filter(c => !mine || involves(c, currentUserUid))
+    .map(c => ({ c, sla: caseSla(c) }));
+  const n = { new:0, doing:0, soon:0, late:0 };
+  base.forEach(({ c, sla }) => { if (c.status in n) n[c.status]++; if (sla.state in n) n[sla.state]++; });
+  const card = (key, cls, label, sub, color) => `<div class="stat-card clickable ${cls}" role="button" tabindex="0" data-case-stat="${key}"><div class="stat-label">${label}</div><div class="stat-value"${color ? ` style="color:${color}"` : ''}>${n[key]}</div><div class="stat-sub">${sub}</div></div>`;
+  $('caseStats').innerHTML = card('new', 'filled pending', 'รับเรื่อง', 'ยังไม่เริ่มดำเนินการ') + card('doing', 'filled active', 'กำลังดำเนินการ', 'กำลังแก้ไขให้ลูกค้า')
+    + card('soon', '', 'ใกล้ครบกำหนด', 'เหลือไม่เกิน 2 วันทำการ', n.soon ? 'var(--sun)' : '') + card('late', '', 'เกินกำหนด', 'เกิน 7 วันทำการ', n.late ? 'var(--danger)' : '');
+  const rows = base
+    .filter(({ c, sla }) => st === 'all' || (st === 'open' ? c.status !== 'closed' : c.status === st || sla.state === st))
+    .filter(({ c }) => !q || [c.docNo, c.name, c.customerName, c.contact, c.equipLabel, c.projectLabel, c.assigneeName, c.detail, c.cause, c.solution].some(v => (v || '').toLowerCase().includes(q)))
+    .sort((a, b) => (a.c.status === 'closed') - (b.c.status === 'closed')
+      || (a.c.status === 'closed' ? (b.c.closedAt || '').localeCompare(a.c.closedAt || '') : a.sla.due.localeCompare(b.sla.due))
+      || (a.c.docNo || '').localeCompare(b.c.docNo || ''));
+  $('casesCount').textContent = rows.length;
+  lastList.cases = rows.map(r => r.c);
+  $('casesHolidayBtn').style.display = currentUserRole === 'admin' ? '' : 'none';
+  $('casesCreateBtn').disabled = casesUnavailable;
+  // with no holidays entered for a year the SLA silently counts public holidays as working days, so tell the admin
+  const y = todayStr().slice(0, 4), years = [...new Set([y, addWorkdays(todayStr(), CASE_SLA_DAYS).slice(0, 4)])].filter(v => !data.caseHolidays.some(h => h.date.startsWith(v)));
+  $('casesHolidayWarn').style.display = currentUserRole === 'admin' && !casesUnavailable && years.length ? '' : 'none';
+  $('casesHolidayWarn').textContent = tl(`ยังไม่ได้กรอกวันหยุดของปี ${years.map(v => Number(v) + 543).join(', ')} ระบบจึงข้ามเฉพาะเสาร์-อาทิตย์`, `No holidays entered for ${years.map(v => Number(v) + 543).join(', ')} yet, so only weekends are skipped`);
+  const view = pageSlice('cases', rows);
+  $('casesBody').innerHTML = casesUnavailable ? `<tr><td colspan="7" class="empty-row">ยังใช้งานเคสบริการไม่ได้: ต้องเผยแพร่กฎ Firestore ชุดใหม่ (pm_cases) ที่ Firebase Console</td></tr>`
+    : rows.length ? view.map(({ c, sla }) => `
+    <tr class="job-row" onclick="openCaseView('${c.id}')" title="กดเพื่อดูรายละเอียดเคส">
+      <td><span class="docno">${escapeHtml(c.docNo || '-')}</span></td>
+      <td><b>${escapeHtml(c.name)}</b></td>
+      <td>${escapeHtml(c.customerName || '-')}</td>
+      <td>${escapeHtml(c.assigneeName || '-')}</td>
+      <td>${caseStatusBadge(c)}</td>
+      <td style="white-space:nowrap;">${fmtDate(sla.due)}</td>
+      <td><span class="badge ${sla.badge}">${sla.text}</span></td>
+    </tr>`).join('') : `<tr><td colspan="7" class="empty-row">ยังไม่มีเคส</td></tr>`;
+}
+['casesSearch', 'casesStatusFilter', 'casesMineFilter'].forEach(id => $(id).addEventListener('input', renderCases));
+function pickCaseStat(e){
+  const card = e.target.closest('[data-case-stat]');
+  if (!card) return;
+  const sel = $('casesStatusFilter');
+  sel.value = sel.value === card.dataset.caseStat ? 'all' : card.dataset.caseStat;   // clicking the same card again clears it
+  renderCases(); refreshClearButtons();
+}
+$('caseStats').addEventListener('click', pickCaseStat);
+$('caseStats').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pickCaseStat(e); } });
+
+/* ---- open / edit form ---- */
+let editingCaseId = null;
+let caseWarrantyExpiry = '';
+const caseCustomerMatch = () => { const v = $('caseCustomer').value.trim().toLowerCase(); return v ? getVisibleCustomers().find(c => (c.name || '').trim().toLowerCase() === v) : null; };
+const caseProjectLabel = p => [p.docNo, p.name].filter(Boolean).join(' ');
+function fillCaseProjects(selected){
+  const cus = caseCustomerMatch(), cur = data.cases.find(c => c.id === editingCaseId);
+  const list = getVisibleProjects().filter(p => !cus || p.customerId === cus.id).sort((a, b) => (b.docNo || '').localeCompare(a.docNo || ''));
+  let html = `<option value="">— ไม่ระบุ —</option>` + list.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(caseProjectLabel(p))}</option>`).join('');
+  // the case may point at a job this person can't see (somebody else's): keep it instead of silently dropping the link on save
+  if (selected && cur && cur.projectId === selected && !list.some(p => p.id === selected)) html += `<option value="${escapeHtml(selected)}">${escapeHtml(cur.projectLabel || '-')}</option>`;
+  $('caseProject').innerHTML = html;
+  $('caseProject').value = selected || '';
+  if ($('caseProject').selectedIndex < 0) $('caseProject').value = '';
+}
+function fillCaseEquip(selected){
+  const p = data.projects.find(x => x.id === $('caseProject').value), cur = data.cases.find(c => c.id === editingCaseId);
+  const opts = p ? equipmentOptionsFor(p) : [];
+  if (selected && cur && cur.projectId === $('caseProject').value && cur.equipKey === selected && !opts.some(o => o.value === selected)) opts.push({ value: selected, label: cur.equipLabel || '-' });
+  $('caseEquip').innerHTML = `<option value="">— ไม่ระบุ —</option>` + opts.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+  $('caseEquip').value = selected || '';
+  if ($('caseEquip').selectedIndex < 0) $('caseEquip').value = '';
+  $('caseEquip').disabled = !opts.length;
+  caseWarrantyExpiry = p ? projectWarranty(p).expiry : (cur && cur.projectId && cur.projectId === $('caseProject').value ? cur.warrantyExpiry || '' : '');
+  $('caseWarranty').style.display = $('caseProject').value ? '' : 'none';
+  $('caseWarranty').innerHTML = caseWarrantyHtml(caseWarrantyExpiry);
+}
+function caseWarrantyHtml(expiry){ return warrantyBadge(warrantyStatus(expiry, expiry ? 1 : 0)) + (expiry ? ` <span class="cell-sub">${tl('ถึง', 'until')} ${fmtDate(expiry)}</span>` : ''); }
+function openCaseForm(id){
+  const c = id ? data.cases.find(x => x.id === id) : null;
+  if (id && (!c || !canEditCase(c))) return;
+  editingCaseId = c ? c.id : null;
+  $('caseModalTitle').textContent = c ? 'แก้ไขเคส' : 'เปิดเคสใหม่';
+  $('caseName').value = c ? c.name || '' : '';
+  $('caseCustomer').value = c ? c.customerName || '' : '';
+  $('caseContact').value = c ? c.contact || '' : '';
+  $('caseDetail').value = c ? c.detail || '' : '';
+  $('caseCustomerList').innerHTML = getVisibleCustomers().slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(x => `<option value="${escapeHtml(x.name || '')}"></option>`).join('');
+  $('caseChannel').innerHTML = CASE_CHANNELS.map(v => `<option value="${v}">${v}</option>`).join('');
+  $('caseChannel').value = c && CASE_CHANNELS.includes(c.channel) ? c.channel : CASE_CHANNELS[0];
+  const team = caseTeam();
+  if (c && c.assigneeUid && !team.some(m => m.id === c.assigneeUid)) team.push({ id: c.assigneeUid, name: c.assigneeName || '-' });
+  $('caseAssignee').innerHTML = team.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
+  $('caseAssignee').value = c ? c.assigneeUid : currentUserUid;
+  fillCaseProjects(c ? c.projectId : '');
+  fillCaseEquip(c ? c.equipKey : '');
+  $('caseDueHint').textContent = fmtDate(addWorkdays(c ? c.openDate : todayStr(), CASE_SLA_DAYS));
+  $('caseSaveBtn').textContent = c ? 'บันทึก' : 'เปิดเคส';
+  openModal('caseModal');
+}
+$('casesCreateBtn').addEventListener('click', () => openCaseForm(null));
+$('caseCancelBtn').addEventListener('click', () => closeModal('caseModal'));
+$('caseCustomer').addEventListener('input', () => {
+  const cus = caseCustomerMatch();
+  if (cus && !$('caseContact').value.trim()) $('caseContact').value = [cus.contactName, cus.contactPhone].filter(Boolean).join(' ');
+  fillCaseProjects($('caseProject').value); fillCaseEquip($('caseEquip').value);
+});
+$('caseProject').addEventListener('change', () => {
+  const p = data.projects.find(x => x.id === $('caseProject').value);
+  if (p && !$('caseCustomer').value.trim()) $('caseCustomer').value = p.customerName || '';
+  fillCaseEquip('');
+});
+// Same shape as commitProject(): the number comes from pm_counters in a transaction, or "highest visible + 1" if that rule isn't published.
+async function commitNewCase(ref, doc){
+  const key = 'CS' + ymdCompact(new Date());
+  const localMax = data.cases.reduce((m, c) => {
+    const n = (c.docNo || '').startsWith(key + '-') ? parseInt(c.docNo.slice(key.length + 1), 10) || 0 : 0;
+    return n <= 9999 ? Math.max(m, n) : m;   // an absurd number must not push every later one past what the rules accept
+  }, 0);
+  const run = useCounter => db.runTransaction(async tx => {
+    const cref = db.collection(COL.counters).doc(key);
+    const snap = useCounter ? await tx.get(cref) : null;
+    const n = Math.max(localMax, snap && snap.exists ? Number(snap.data().n) || 0 : 0) + 1;
+    const docNo = `${key}-${fmtDocSeq(n)}`;
+    if (useCounter) tx.set(cref, { n });
+    tx.set(ref, { ...doc, docNo });
+    return docNo;
+  });
+  try{ return await run(true); }
+  catch(err){ if (err && err.code === 'permission-denied') return await run(false); throw err; }
+}
+$('caseForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cur = editingCaseId ? data.cases.find(c => c.id === editingCaseId) : null;
+  if (editingCaseId && (!cur || !canEditCase(cur))){ toast('เคสนี้ถูกปิดหรือลบไปแล้ว'); closeModal('caseModal'); return; }
+  const cus = caseCustomerMatch(), pid = $('caseProject').value, eq = $('caseEquip'), asg = $('caseAssignee'), pr = data.projects.find(p => p.id === pid);
+  const doc = {
+    name: $('caseName').value.trim(), customerName: $('caseCustomer').value.trim(), contact: $('caseContact').value.trim(), detail: $('caseDetail').value.trim(),
+    customerId: cus ? cus.id : (cur && cur.customerName === $('caseCustomer').value.trim() ? cur.customerId || '' : ''),
+    projectId: pid, projectLabel: !pid ? '' : pr ? caseProjectLabel(pr) : (cur && cur.projectLabel) || '',
+    equipKey: eq.value, equipLabel: eq.value ? eq.options[eq.selectedIndex].text : '', warrantyExpiry: pid ? caseWarrantyExpiry || '' : '',
+    channel: $('caseChannel').value, assigneeUid: asg.value, assigneeName: asg.selectedIndex >= 0 ? asg.options[asg.selectedIndex].text : ''
+  };
+  if (!doc.name || !doc.customerName || !doc.detail || !doc.assigneeUid){ toast('กรุณากรอกช่องที่มี * ให้ครบ'); return; }
+  const now = new Date().toISOString();
+  $('caseSaveBtn').disabled = true;
+  setSync('saving');
+  try{
+    if (cur){
+      const batch = db.batch(), ref = db.collection(COL.cases).doc(cur.id);
+      if (cur.assigneeUid !== doc.assigneeUid) batch.set(ref.collection('updates').doc(), { at: now, by: currentUserUid, byName: myDisplayName(), text: `เปลี่ยนผู้รับผิดชอบเป็น ${doc.assigneeName}`, photoCount: 0 });
+      batch.update(ref, { ...doc, updatedAt: now });
+      await batch.commit();
+      logAudit('แก้ไขเคสบริการ', cur.docNo || doc.name, doc.name);
+      toast('บันทึกเคสแล้ว');
+    } else {
+      const docNo = await commitNewCase(db.collection(COL.cases).doc(), { ...doc, status:'new', openDate: todayStr(), createdBy: currentUserUid, createdByName: myDisplayName(), createdAt: now, updatedAt: now });
+      logAudit('เปิดเคสบริการ', docNo, `${doc.name} · ลูกค้า ${doc.customerName} · ผู้รับผิดชอบ ${doc.assigneeName}`);
+      toast('เปิดเคสแล้ว · ' + docNo);
+    }
+    setSync('ok');
+    closeModal('caseModal');
+    if (cur && $('caseViewModal').style.display === 'flex') loadCaseLog(cur.id);
+  }catch(err){ setSync('error'); toast(caseSaveError(err)); }
+  $('caseSaveBtn').disabled = false;
+});
+
+/* ---- follow-up view: progress log, photos, closing ---- */
+let viewingCaseId = null;
+let caseLog = null;          // null = loading, false = failed
+let casePhotos = [];
+let casePendingPhotos = [];  // resized base64, not saved yet
+const viewingCase = () => data.cases.find(c => c.id === viewingCaseId);
+function openCaseView(id){
+  if (!data.cases.some(c => c.id === id)) return;
+  viewingCaseId = id; caseLog = null; casePhotos = []; casePendingPhotos = [];
+  ['cvText', 'cvCause', 'cvSolution'].forEach(k => { $(k).value = ''; });
+  renderCaseView(); renderCasePending();
+  openModal('caseViewModal'); document.querySelector('#caseViewModal .modal').scrollTop = 0;   // else it keeps the previous case's scroll position
+  loadCaseLog(id);
+}
+async function loadCaseLog(id){
+  const ref = db.collection(COL.cases).doc(id), rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+  try{
+    const log = rows(await ref.collection('updates').get()).map(u => ({ id: u.id, by: String(u.by || ''), byName: String(u.byName || ''), at: String(u.at || ''), text: String(u.text || ''), photoCount: Number(u.photoCount) || 0 }));
+    if (viewingCaseId !== id) return;
+    caseLog = log.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+    renderCaseView();
+    if (!log.some(u => u.photoCount)) return;
+    const photos = rows(await ref.collection('photos').get());   // heavier, so the text shows first
+    if (viewingCaseId !== id) return;
+    casePhotos = photos.filter(p => isSafeId(p.id) && typeof p.data === 'string');
+  }catch(err){ if (viewingCaseId !== id) return; if (!caseLog) caseLog = false; else toast('โหลดรูปภาพไม่สำเร็จ'); }
+  renderCaseView();
+}
+// Also re-run on every live update while the modal is open. It never touches the text boxes, so nothing being typed is lost.
+function renderCaseView(){
+  const c = viewingCase();
+  if (!c){ closeModal('caseViewModal'); return; }   // deleted by somebody else
+  const can = canEditCase(c), closed = c.status === 'closed', admin = currentUserRole === 'admin';
+  $('cvDocNo').textContent = c.docNo || '-';
+  $('cvSla').innerHTML = caseSlaBadge(c);
+  $('cvTitle').textContent = c.name || '';
+  const order = ['new', 'doing', 'closed'], at = order.indexOf(c.status);
+  $('cvSteps').innerHTML = order.map((k, i) => `<span class="badge ${i < at || (closed && i === at) ? 'ok' : i === at ? CASE_STATUS[k][1] : 'none'}"><span>${i + 1}. </span><span>${CASE_STATUS[k][0]}</span></span>`).join('');
+  const row = (label, html) => `<div class="case-info-row"><span class="cell-sub">${label}</span><div>${html}</div></div>`;
+  $('cvInfo').innerHTML = row('ลูกค้า', escapeHtml(c.customerName || '-')) + (c.contact ? row('ผู้ติดต่อ', escapeHtml(c.contact)) : '')
+    + (c.projectId ? row('โครงการ / ซื้อขาย', escapeHtml(c.projectLabel || '-')) : '') + (c.equipLabel ? row('อุปกรณ์', escapeHtml(c.equipLabel)) : '')
+    + (c.projectId ? row('การรับประกัน', caseWarrantyHtml(c.warrantyExpiry || '')) : '')
+    + row('ผู้รับผิดชอบ', escapeHtml(c.assigneeName || '-')) + row('ช่องทางที่แจ้ง', `<span>${escapeHtml(c.channel || '-')}</span>`) + row('กำหนดเสร็จ', fmtDate(caseDue(c)))
+    + row('รายละเอียดปัญหา', `<div class="case-text">${escapeHtml(c.detail || '-')}</div>`)
+    + (closed ? row('สาเหตุ', `<div class="case-text">${escapeHtml(c.cause || '-')}</div>`) + row('วิธีแก้ไข', `<div class="case-text">${escapeHtml(c.solution || '-')}</div>`) : '');
+  const entry = (at, who, html) => `<div class="case-log-row"><span class="cell-sub">${caseWhen(at)} · ${escapeHtml(who || '-')}</span>${html}</div>`;
+  const photosOf = u => {
+    if (!u.photoCount) return '';
+    const list = casePhotos.filter(p => p.updateId === u.id);
+    if (!list.length) return `<div class="cell-sub">${tl(`รูปภาพ ${u.photoCount} รูป`, `${u.photoCount} photos`)}</div>`;
+    return `<div class="photo-grid">${list.map(p => `<div class="photo-item"><img src="data:${escapeHtml(p.type || 'image/jpeg')};base64,${escapeHtml(p.data)}" alt="รูปภาพความคืบหน้า" loading="lazy" onclick="openCasePhoto('${p.id}')"></div>`).join('')}</div>`;
+  };
+  $('cvLog').innerHTML = (closed ? entry(c.closedAt, caseUserName(c.closedBy, c.closedByName), '<div>ปิดเคส</div>') : '')
+    + (caseLog ? caseLog.map(u => entry(u.at, caseUserName(u.by, u.byName), `<div class="case-text">${escapeHtml(u.text || '')}</div>${photosOf(u)}`)).join('') : `<div class="cell-sub" style="padding:10px 0;">${caseLog === null ? 'กำลังโหลด...' : 'โหลดความคืบหน้าไม่สำเร็จ'}</div>`)
+    + entry(c.createdAt, caseUserName(c.createdBy, c.createdByName), '<div>เปิดเคส</div>');
+  $('cvEditor').style.display = can && !closed ? '' : 'none';
+  $('cvReadOnly').style.display = can ? 'none' : '';
+  $('cvReadOnly').textContent = closed ? 'เคสนี้ปิดแล้ว มีเฉพาะผู้ดูแลระบบที่เปิดอีกครั้งได้' : 'ดูได้อย่างเดียว แก้ไขได้เฉพาะผู้เปิดเคส ผู้รับผิดชอบ และผู้ดูแลระบบ';
+  $('cvStartBtn').style.display = can && c.status === 'new' ? '' : 'none';
+  $('cvEditBtn').style.display = can && !closed ? '' : 'none';
+  $('cvReopenBtn').style.display = closed && admin ? '' : 'none';
+  $('cvDeleteBtn').style.display = canDeleteCase(c) ? '' : 'none';
+}
+function openCasePhoto(id){
+  const p = casePhotos.find(x => x.id === id);
+  if (!p) return;
+  const url = URL.createObjectURL(new Blob([base64ToBytes([p.data])], { type: p.type === 'image/png' ? 'image/png' : 'image/jpeg' }));
+  window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function renderCasePending(){
+  $('cvPhotoGrid').innerHTML = casePendingPhotos.map((d, i) => `<div class="photo-item"><img src="data:image/jpeg;base64,${d}" alt="รูปภาพที่รอบันทึก"><button type="button" class="icon-btn delete-btn" onclick="removeCasePending(${i})" aria-label="ลบรูปภาพ">ลบ</button></div>`).join('');
+  $('cvPhotoBtn').disabled = casePendingPhotos.length >= CASE_MAX_PHOTOS;
+}
+function removeCasePending(i){ casePendingPhotos.splice(i, 1); renderCasePending(); }
+$('cvPhotoBtn').addEventListener('click', () => $('cvPhotoInput').click());
+$('cvPhotoInput').addEventListener('change', async e => {
+  const files = [...e.target.files], id = viewingCaseId; e.target.value = '';
+  for (const f of files){
+    if (casePendingPhotos.length >= CASE_MAX_PHOTOS){ toast(`แนบได้ครั้งละไม่เกิน ${CASE_MAX_PHOTOS} รูป`); break; }
+    if (!/^image\//.test(f.type)){ toast(`"${f.name}" ไม่ใช่รูปภาพ`); continue; }
+    let b64 = '';
+    try{ b64 = (await resizeImageToDataUrl(f, 1280, 'image/jpeg', 0.72)).split(',')[1] || ''; }catch(err){ toast(`"${f.name}" อ่านไฟล์รูปไม่สำเร็จ`); continue; }
+    if (viewingCaseId !== id) return;   // another case was opened meanwhile
+    if (b64.length >= PHOTO_MAX_BYTES){ toast(`"${f.name}" ใหญ่เกินแม้ย่อขนาดแล้ว`); continue; }
+    casePendingPhotos.push(b64);
+  }
+  renderCasePending();
+});
+// Every change to an open case goes through here: one batch = the log entry + its photos + the case's own fields, so they can't get out of step.
+async function saveCaseChange(c, text, patch, photos){
+  const now = new Date().toISOString(), ref = db.collection(COL.cases).doc(c.id), batch = db.batch();
+  if (text != null){
+    const uref = ref.collection('updates').doc();
+    batch.set(uref, { at: now, by: currentUserUid, byName: myDisplayName(), text, photoCount: (photos || []).length });
+    (photos || []).forEach(d => batch.set(ref.collection('photos').doc(), { updateId: uref.id, at: now, by: currentUserUid, type:'image/jpeg', data: d }));
+  }
+  batch.update(ref, { ...patch, updatedAt: now });
+  setSync('saving');
+  try{ await batch.commit(); setSync('ok'); return true; }
+  catch(err){ setSync('error'); toast(caseSaveError(err)); return false; }
+}
+const caseButtons = ['cvSaveBtn', 'cvCloseCaseBtn', 'cvStartBtn', 'cvReopenBtn'];
+async function runCaseAction(fn){   // one save at a time: a double click must not write twice
+  caseButtons.forEach(id => { $(id).disabled = true; });
+  try{ await fn(); } finally { caseButtons.forEach(id => { $(id).disabled = false; }); }
+}
+$('cvStartBtn').addEventListener('click', () => runCaseAction(async () => {
+  const c = viewingCase();
+  if (c && canEditCase(c) && c.status === 'new' && await saveCaseChange(c, 'เริ่มดำเนินการ', { status:'doing' })) await loadCaseLog(c.id);
+}));
+$('cvSaveBtn').addEventListener('click', () => runCaseAction(async () => {
+  const c = viewingCase(), text = $('cvText').value.trim(), photos = casePendingPhotos.slice();
+  if (!c || !canEditCase(c)) return;
+  if (!text && !photos.length){ toast('กรุณากรอกความคืบหน้าหรือแนบรูป'); return; }
+  if (!await saveCaseChange(c, text, c.status === 'new' ? { status:'doing' } : {}, photos)) return;
+  if (viewingCaseId !== c.id) return;
+  $('cvText').value = ''; casePendingPhotos = []; renderCasePending();
+  toast('บันทึกความคืบหน้าแล้ว');
+  await loadCaseLog(c.id);
+}));
+$('cvCloseCaseBtn').addEventListener('click', () => {
+  const c = viewingCase(), cause = $('cvCause').value.trim(), solution = $('cvSolution').value.trim();
+  if (!c || !canEditCase(c)) return;
+  if (!cause || !solution){ toast('กรุณากรอกสาเหตุและวิธีแก้ไขก่อนปิดเคส'); (cause ? $('cvSolution') : $('cvCause')).focus(); return; }
+  if ($('cvText').value.trim() || casePendingPhotos.length){ toast('มีความคืบหน้าที่ยังไม่บันทึก กรุณาบันทึกก่อนปิดเคส'); return; }
+  confirmAction(`ปิดเคส ${c.docNo} "${c.name}" ใช่หรือไม่?\nปิดแล้วจะแก้ไขไม่ได้ นอกจากผู้ดูแลระบบเปิดเคสอีกครั้ง`, () => runCaseAction(async () => {
+    const patch = { status:'closed', closedAt: new Date().toISOString(), closedDate: todayStr(), closedBy: currentUserUid, closedByName: myDisplayName(), cause, solution, dueDate: caseDue(c) };
+    if (!await saveCaseChange(c, null, patch)) return;
+    logAudit('ปิดเคสบริการ', c.docNo || c.name, `${c.name} · ${cause}`);
+    toast('ปิดเคสแล้ว');
+  }), 'ปิดเคส');
+});
+$('cvReopenBtn').addEventListener('click', () => {
+  const c = viewingCase();
+  if (!c || currentUserRole !== 'admin') return;
+  confirmAction(`เปิดเคส ${c.docNo} อีกครั้งใช่หรือไม่? กำหนดเสร็จยังนับจากวันที่เปิดเคสครั้งแรก`, () => runCaseAction(async () => {
+    const del = firebase.firestore.FieldValue.delete();
+    const patch = { status:'doing', closedAt: del, closedDate: del, closedBy: del, closedByName: del, cause: del, solution: del, dueDate: del };
+    // the first diagnosis stays in the log, since the fields themselves are cleared for the second closing
+    if (!await saveCaseChange(c, `เปิดเคสอีกครั้ง\nสาเหตุเดิม: ${c.cause || '-'}\nวิธีแก้ไขเดิม: ${c.solution || '-'}`, patch)) return;
+    logAudit('เปิดเคสบริการอีกครั้ง', c.docNo || c.name, c.name);
+    await loadCaseLog(c.id);
+  }), 'เปิดเคสอีกครั้ง');
+});
+$('cvEditBtn').addEventListener('click', () => openCaseForm(viewingCaseId));
+$('cvDeleteBtn').addEventListener('click', () => { const c = viewingCase(); if (c && canDeleteCase(c)) deleteEntity('cases', c.id); });
+$('cvDismissBtn').addEventListener('click', () => closeModal('caseViewModal'));
+
+/* ---- holidays (admin): pm_settings/caseHolidays { days:[{date,name}] } ---- */
+function renderCaseHolidays(){
+  $('holidayBody').innerHTML = data.caseHolidays.map(h => `<tr><td style="white-space:nowrap;">${fmtDate(h.date)}</td><td>${escapeHtml(h.name || '-')}</td><td><div class="row-actions"><button class="icon-btn delete-btn" type="button" data-holiday="${escapeHtml(h.date)}">ลบ</button></div></td></tr>`).join('')
+    || `<tr><td colspan="3" class="empty-row">ยังไม่มีวันหยุด</td></tr>`;
+}
+async function saveCaseHolidays(days){
+  days.sort((a, b) => a.date.localeCompare(b.date));
+  setSync('saving');
+  try{ await db.collection(COL.settings).doc('caseHolidays').set({ days }); setSync('ok'); return true; }
+  catch(err){ setSync('error'); toast(caseSaveError(err)); return false; }
+}
+const syncHolidayDateText = () => { $('holidayDateText').textContent = dateText($('holidayDate').value); $('holidayDateText').classList.toggle('placeholder', !$('holidayDate').value); };
+['input', 'change'].forEach(evt => $('holidayDate').addEventListener(evt, syncHolidayDateText));
+$('casesHolidayBtn').addEventListener('click', () => { $('holidayDate').value = ''; $('holidayName').value = ''; syncHolidayDateText(); renderCaseHolidays(); openModal('holidayModal'); });
+$('holidayCloseBtn').addEventListener('click', () => closeModal('holidayModal'));
+$('holidayForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const date = $('holidayDate').value, name = $('holidayName').value.trim();
+  if (!date){ toast('กรุณาเลือกวันที่'); return; }
+  if (data.caseHolidays.some(h => h.date === date)){ toast('มีวันหยุดวันนี้อยู่แล้ว'); return; }
+  $('holidayAddBtn').disabled = true;
+  if (await saveCaseHolidays([...data.caseHolidays, { date, name }])){ logAudit('เพิ่มวันหยุด', fmtDate(date), name); $('holidayDate').value = ''; $('holidayName').value = ''; syncHolidayDateText(); }
+  $('holidayAddBtn').disabled = false;
+});
+$('holidayBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-holiday]');
+  if (!b) return;
+  b.disabled = true;
+  if (await saveCaseHolidays(data.caseHolidays.filter(h => h.date !== b.dataset.holiday))) logAudit('ลบวันหยุด', fmtDate(b.dataset.holiday), '');
+  else b.disabled = false;
+});
+function refreshCaseModals(){   // called on every live update
+  if ($('caseViewModal').style.display === 'flex') renderCaseView();
+  if ($('holidayModal').style.display === 'flex') renderCaseHolidays();
+}
+
 /* ====== Companies ====== */
 function renderCompanies(){
   const isAdmin = currentUserRole === 'admin';
@@ -6864,8 +7451,9 @@ async function loadTrash(){
   try{
     // orderBy('deletedAt') only returns docs that actually have the field, so no separate != query/index is needed
     const results = await Promise.all(Object.keys(ENTITY_LABEL).map(async type => {
-      const snap = await db.collection(COL[type]).orderBy('deletedAt', 'desc').limit(200).get().catch(err => { if (type === 'catalogs') return { docs: [] }; throw err; });   // catalog rules may not be published yet
-      return snap.docs.map(d => ({ ...d.data(), kind:type, id:d.id }));
+      const snap = await db.collection(COL[type]).orderBy('deletedAt', 'desc').limit(200).get().catch(err => { if (type === 'catalogs' || type === 'cases') return { docs: [] }; throw err; });   // catalog rules may not be published yet
+      const list = snap.docs.map(d => ({ ...d.data(), kind:type, id:d.id }));
+      return type === 'cases' ? cleanCases(list) : list;
     }));
     trashItems = results.flat().sort((a,b) => (b.deletedAt||'').localeCompare(a.deletedAt||''));
     renderTrash();
@@ -6942,6 +7530,7 @@ function purgeTrash(type, id){
         db.collection(COL.files).doc(d.id).delete().catch(() => {});
       });   // its attachments go too
       if (type === 'warehouse') (await db.collection(COL.warehouse).doc(id).collection('history').get()).docs.forEach(d => db.collection(COL.warehouse).doc(id).collection('history').doc(d.id).delete().catch(() => {}));   // its withdrawal/return log goes too
+      if (type === 'cases') for (const sub of ['updates', 'photos']) (await db.collection(COL.cases).doc(id).collection(sub).get()).docs.forEach(d => db.collection(COL.cases).doc(id).collection(sub).doc(d.id).delete().catch(() => {}));   // its progress log and photos go too
       await db.collection(COL[type]).doc(id).delete();   // ค่าเดินทาง's own photo (if any) lives inline on this same document, so it's gone automatically
       logAudit('ลบถาวร' + ENTITY_LABEL[type], x ? x.name : id, '');
       trashItems = trashItems.filter(r => !(r.kind === type && r.id === id));
@@ -6991,6 +7580,7 @@ $('trashBulkPurgeBtn').addEventListener('click', () => {
         ops.push(b => b.delete(db.collection(COL.files).doc(d.id)));
       });
       for (const x of list.filter(r => r.kind === 'warehouse')) (await db.collection(COL.warehouse).doc(x.id).collection('history').get()).docs.forEach(d => ops.push(b => b.delete(db.collection(COL.warehouse).doc(x.id).collection('history').doc(d.id))));   // its withdrawal/return log goes too
+      for (const x of list.filter(r => r.kind === 'cases')) for (const sub of ['updates', 'photos']) (await db.collection(COL.cases).doc(x.id).collection(sub).get()).docs.forEach(d => ops.push(b => b.delete(db.collection(COL.cases).doc(x.id).collection(sub).doc(d.id))));   // its progress log and photos go too
       list.forEach(x => {
         if (x.kind === 'catalogs') for (let n = 0; n < (x.chunks || 0); n++) ops.push(b => b.delete(db.collection(COL.catalogChunks).doc(`${x.id}_${n}`)));   // the PDF's stored pieces go too
         ops.push(b => b.delete(db.collection(COL[x.kind]).doc(x.id)));
