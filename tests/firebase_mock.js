@@ -120,11 +120,12 @@
   window.firebase = {
     initializeApp: () => ({}),
     auth: () => ({
+      // sessionStorage 'mock-signed-in': a reload with a live session, where Firebase never reports "signed out" first.
       // Registers every listener (not just the first) and stores them on window.__authListeners
       // so a test can simulate a real sign-out via auth.signOut() and have onAuthStateChanged's
       // signed-out branch actually run — the real SDK always defers this callback, so anything
       // that only works because it fires synchronously here is a red flag, not a feature to rely on.
-      onAuthStateChanged: (cb) => { window.__authListeners = window.__authListeners || []; window.__authListeners.push(cb); cb(null); },
+      onAuthStateChanged: (cb) => { window.__authListeners = window.__authListeners || []; window.__authListeners.push(cb); if (!sessionStorage.getItem('mock-signed-in')) cb(null); },
       signInWithEmailAndPassword: () => Promise.reject(new Error('stub')),
       signOut: () => { (window.__authListeners||[]).forEach(cb => cb(null)); return Promise.resolve(); },
     }),

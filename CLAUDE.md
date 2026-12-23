@@ -127,6 +127,13 @@ all of them with no per-rule edits needed at all.
   its own check there. ยกเลิก buttons still close at once.
 - `report.html` shows each problem under its own field; the line above the button is only for sending errors.
 
+## Keyboard, screen readers, address (1.30.2)
+- **Windows**: `openModal()` moves the focus into the window, Tab stays in the top one, `closeModal()` gives the focus back to what opened it. `role="dialog"`, `aria-labelledby` and the `for` of every `.field > label` are set once by script
+  (the "Names for screen readers" block, before `applyLanguage()`). A new control outside a `.field` needs a placeholder, a title or an entry in `FIELD_NAMES`. Controls in an `.m-cards` table are named after their column.
+- **Clickable row or card**: write `tabindex="0"` next to its `onclick` (plus `role="button"` when it holds no other control); one shared handler makes Enter and Space work.
+- **Address**: `showTab()` keeps `#tab` in the address; Back goes to the page before, or closes the open window first. Only a reload of a signed-in page stays on its page; a login, a link or a bookmark starts at แดชบอร์ด. Photos reload to the list of their job (ซื้อขาย / โครงการ).
+- **Phone calendar**: the month shows marks per day (`renderCalMonthPhone()`), tapping a day lists its records under the grid. The picked day is `calRefDate`, so "+ รายการใหม่" uses it.
+
 ## Login: always lands on แดชบอร์ด
 `auth.onAuthStateChanged()`'s successful-sign-in branch calls `showTab('dashboard')` directly rather than
 `showTab(currentTab)` - a direct request ("ทุกครั้งที่ Login ให้ไปหน้าแดชบอร์ด...เป็นลำดับแรกเสมอ") after noticing a

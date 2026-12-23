@@ -85,6 +85,12 @@
   .serif{ font-family:var(--font-display); font-weight:700; letter-spacing:-0.01em; }
   button{ font-family:inherit; cursor:pointer; }
   input, select, textarea{ font-family:inherit; }
+  /* keyboard focus: one visible ring everywhere (a mouse click doesn't show it, except in text fields) */
+  :focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
+  tr:focus-visible{ outline-offset:-2px; }
+  [tabindex="-1"]:focus{ outline:none; }   /* a window or page heading that got the focus from code */
+  .skip-link{ position:fixed; left:12px; top:-60px; z-index:800; padding:11px 18px; border:none; border-radius:14px; background:var(--ink); color:var(--paper); font-size:14px; font-weight:600; }
+  .skip-link:focus{ top:12px; }
   ::placeholder{ color:var(--ink-soft); opacity:1; }
 
   /* ---- Layout: .app is a fixed 100vh so the rail never scrolls away, only .content scrolls ---- */
@@ -184,7 +190,7 @@
   .field{ display:flex; flex-direction:column; gap:6px; }
   .field label{ font-size:12.5px; color:var(--ink-soft); font-weight:500; }
   .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea{ padding:11px 14px; border:none; border-radius:16px; background:var(--paper); color:var(--ink); font-size:13.5px; width:100%; box-shadow:var(--shadow-inset); transition:box-shadow .2s ease; }
-  .field input:not([type="checkbox"]):not([type="radio"]):focus, .field select:focus, .field textarea:focus{ outline:none; box-shadow:var(--shadow-inset-deep), 0 0 0 2px var(--accent-soft); }
+  .field input:not([type="checkbox"]):not([type="radio"]):focus, .field select:focus, .field textarea:focus{ outline:none; box-shadow:var(--shadow-inset-deep), 0 0 0 2px var(--accent); }
   .field textarea{ resize:vertical; min-height:70px; }
   /* a checkbox/radio caught inside a .field (e.g. the photo-set pickers) must NOT inherit the text-input treatment above -
      that turned each one into a full-width rounded well with the checkbox itself lost inside it, per the user's own report. */
@@ -227,7 +233,7 @@
   .empty-row{ text-align:center; color:var(--ink-soft); padding:28px 10px !important; }
   .cell-sub{ font-size:12px; color:var(--ink-soft); }
   .filter-control{ height:36px; padding:0 14px; border:none; border-radius:100px; background:var(--paper); color:var(--ink); font-size:13px; font-weight:500; box-shadow:var(--shadow-inset-sm); }
-  .filter-control:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent-soft); }
+  .filter-control:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent); }
   .filter-bar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--paper); padding:8px; border-radius:16px; box-shadow:var(--shadow-inset-sm); }
   /* a "segmented control": the track itself is a shallow groove (inset), the active option pops up out of it (extruded) - same
      idiom as a physical toggle switch, reused for both the dashboard's ซื้อขาย/โครงการ switch and the audit log's sub-tabs */
@@ -300,11 +306,11 @@
   .items-table .over{ color:var(--danger-ink); }
   .items-table td select + select{ margin-top:4px; }
   .items-table input{ width:100%; min-width:70px; height:32px; padding:4px 8px; border:none; border-radius:10px; background:var(--paper); color:var(--ink); font-size:13px; box-shadow:var(--shadow-inset-sm); }
-  .items-table input:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent-soft); }
+  .items-table input:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent); }
   .items-table td{ padding:6px 6px; }
   .items-table th{ padding:6px; }
   .items-table select{ width:100%; min-width:110px; height:32px; padding:4px 8px; border:none; border-radius:10px; background:var(--paper); color:var(--ink); font-size:13px; box-shadow:var(--shadow-inset-sm); }
-  .items-table select:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent-soft); }
+  .items-table select:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent); }
   .field .date-edit-wrap .date-display{ left:13px; font-size:13.5px; }
 
   /* native <input type=date> with a readable Thai-format label laid over it (the browser's own calendar button still works) */
@@ -503,7 +509,7 @@
   .cal-switch-item.active{ background:var(--paper); color:var(--accent-ink); box-shadow:var(--shadow-ext-sm); }
   .cal-search{ height:34px; padding:0 14px; border-radius:100px; border:none; background:var(--paper); box-shadow:var(--shadow-inset-sm); color:var(--ink); font-size:12.5px; width:170px; }
   .cal-search::placeholder{ color:var(--ink-soft); }
-  .cal-search:focus{ outline:none; box-shadow:var(--shadow-inset); }
+  .cal-search:focus{ outline:none; box-shadow:var(--shadow-inset), 0 0 0 2px var(--accent); }
   .cal-new-btn{ height:36px; padding:0 18px; border-radius:100px; border:none; background:var(--accent); color:#fff; font-size:12.5px; font-weight:700; box-shadow:var(--shadow-ext); margin-left:auto; transition:transform .2s ease-out, box-shadow .2s ease-out; }
   .cal-new-btn:hover{ transform:translateY(-1px); box-shadow:var(--shadow-ext-hover); }
 
@@ -560,7 +566,18 @@
   .cal-chip-mini.cat-appointment{ background:var(--cal-plum-tint); border-color:var(--cal-plum); color:var(--cal-plum-ink); }
   .cal-chip-mini.cat-cases{ background:var(--cal-teal-tint); border-color:var(--cal-teal); color:var(--cal-teal-ink); }
   .cal-chip-mini.late{ background:var(--danger); border-color:var(--danger); color:#fff; }
-  .cal-month-more{ font-size:10px; color:var(--ink-soft); padding-left:2px; cursor:pointer; }
+  .cal-month-more{ display:block; border:none; background:none; font-size:10px; color:var(--ink-soft); padding:2px; cursor:pointer; }
+  .cal-month-more:hover{ color:var(--accent-ink); text-decoration:underline; }
+  /* phone month: a cell is one button with up to four marks, and the picked day's records are listed under the grid */
+  .cal-day-pick{ min-width:0; height:52px; padding:5px 0 0; border:none; border-right:1px solid var(--line); border-bottom:1px solid var(--line); background:none; color:var(--ink); display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .cal-day-pick.other-month{ background:rgba(var(--sh-lo),0.06); }
+  .cal-day-pick .cal-month-date{ width:28px; height:28px; font-size:15px; margin:0; }
+  .cal-day-pick.other-month .cal-month-date{ color:var(--ink-soft); font-weight:400; }
+  .cal-day-pick.today .cal-month-date{ color:var(--accent-ink); text-decoration:underline; text-underline-offset:3px; }
+  .cal-day-pick[aria-pressed="true"] .cal-month-date{ background:var(--accent); color:#fff; }
+  .cal-day-pick:focus-visible{ outline-offset:-3px; }
+  .cal-dots{ display:flex; gap:3px; height:6px; } .cal-dots i{ width:6px; height:6px; border-radius:50%; } .cal-dots i.late{ width:14px; border-radius:3px; background:var(--danger); }
+  .cal-picked{ margin-top:18px; } .cal-picked .cal-day-agenda-head{ font-size:18px; margin-bottom:10px; }
 
   .cal-day-agenda-head{ font-family:var(--font-display); font-size:26px; font-weight:700; margin-bottom:18px; }
   .cal-day-agenda{ display:flex; flex-direction:column; gap:10px; max-width:640px; }
@@ -707,8 +724,8 @@
     .content{ padding:20px 16px; }
     .form-grid{ grid-template-columns:1fr; }
     .mobile-menu-btn{ display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:0 6px 0 -8px; flex-shrink:0; }
-    .sidebar{ position:fixed; z-index:700; top:0; bottom:0; left:0; transform:translateX(-100%); transition:transform .25s ease; }
-    .sidebar.open{ transform:translateX(0); }
+    .sidebar{ position:fixed; z-index:700; top:0; bottom:0; left:0; transform:translateX(-100%); visibility:hidden; transition:transform .25s ease, visibility .25s; }   /* hidden: Tab must not walk through a closed drawer */
+    .sidebar.open{ transform:translateX(0); visibility:visible; }
     .mobile-backdrop.show{ display:block; position:fixed; inset:0; background:rgba(20,24,34,.4); z-index:650; }
     .table-scroll table{ min-width:640px; }
     /* tables marked .m-cards turn every row into a small card: "label  value" lines (the labels are copied from the column headings by labelCardCells) */
@@ -752,13 +769,14 @@
 
 <div id="app" class="app">
   <aside class="sidebar" id="sidebar" style="display:none;">
+    <button class="skip-link" id="skipLink" type="button">ข้ามไปเนื้อหา</button>
     <div class="rail-profile-wrap">
       <div class="rail-profile">
         <img class="rail-avatar-img" id="sidebarAvatarImg" src="" alt="" style="display:none;">
         <span class="rail-avatar-fallback" id="sidebarAvatarFallback">?</span>
       </div>
     </div>
-    <div class="rail-nav-scroll" id="railNavScroll">
+    <div class="rail-nav-scroll" id="railNavScroll" role="navigation" aria-label="เมนูหลัก">
       <button class="nav-item active" data-tab="dashboard">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
         <span class="nav-count-badge" id="dashNavBadge" style="display:none;"></span>
@@ -769,7 +787,7 @@
         <span class="nav-count-badge" id="calNavBadge" style="display:none;"></span>
         <span class="nav-tooltip">ปฏิทิน</span>
       </button>
-      <button class="nav-item" data-group="group1">
+      <button class="nav-item" data-group="group1" aria-haspopup="true" aria-expanded="false">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
         <span class="nav-count-badge" id="group1NavBadge" style="display:none;"></span>
         <span class="nav-tooltip">ซื้อขาย/โครงการ</span>
@@ -779,12 +797,12 @@
         <span class="nav-count-badge" id="caseNavBadge" style="display:none;"></span>
         <span class="nav-tooltip">เคสบริการ</span>
       </button>
-      <button class="nav-item" data-group="group2">
+      <button class="nav-item" data-group="group2" aria-haspopup="true" aria-expanded="false">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
         <span class="nav-count-badge" id="group2NavBadge" style="display:none;"></span>
         <span class="nav-tooltip">คลังและอุปกรณ์</span>
       </button>
-      <button class="nav-item" data-group="group3">
+      <button class="nav-item" data-group="group3" aria-haspopup="true" aria-expanded="false">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         <span class="nav-tooltip">ลูกค้าและบริษัท</span>
       </button>
@@ -792,7 +810,7 @@
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V9.5a2 2 0 0 1 .6-1.4l2.7-2.7A2 2 0 0 1 7.7 4.7h8.6a2 2 0 0 1 1.4.6l2.7 2.7A2 2 0 0 1 21 9.5V17"/><path d="M3 12h18"/><path d="M5 17h14"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
         <span class="nav-tooltip">ค่าเดินทาง</span>
       </button>
-      <button class="nav-item" data-group="settings">
+      <button class="nav-item" data-group="settings" aria-haspopup="true" aria-expanded="false">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
         <span class="nav-count-badge" id="settingsNavBadge" style="display:none;"></span>
         <span class="nav-tooltip">ตั้งค่า</span>
@@ -803,7 +821,7 @@
          absolutely-positioned popover would get clipped by that scroll container the same way .nav-tooltip did before it was made position:fixed. -->
     <div class="nav-group-popover" id="navGroupPopover" style="display:none;"></div>
     <div class="rail-menu-wrap">
-      <button class="nav-item" id="railMenuBtn" type="button">
+      <button class="nav-item" id="railMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span class="nav-tooltip">เมนู</span>
       </button>
@@ -829,14 +847,14 @@
 
   <div class="mobile-backdrop" id="mobileBackdrop"></div>
 
-  <div class="main">
+  <div class="main" role="main">
     <div class="topbar" id="topbar" style="display:none;">
       <div style="display:flex; align-items:center;">
         <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" title="เมนู">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <div>
-          <h1 id="pageTitle">PM-SALE</h1>
+          <h1 id="pageTitle" tabindex="-1">PM-SALE</h1>
           <div class="topbar-sub" id="pageSub"></div>
         </div>
       </div>
@@ -846,7 +864,7 @@
     </div>
 
     <div class="content">
-      <div id="loadingOverlay" style="display:none; text-align:center; color:var(--ink-soft); padding:60px 0;">กำลังโหลดข้อมูล...</div>
+      <div id="loadingOverlay" role="status" style="display:none; text-align:center; color:var(--ink-soft); padding:60px 0;">กำลังโหลดข้อมูล...</div>
 
       <!-- Sign-in gate -->
       <div class="gate" id="gate">
@@ -860,7 +878,7 @@
             <div class="field" style="margin-bottom:14px;"><label>อีเมล</label><input type="email" id="authEmail" placeholder="name@example.com" autocomplete="email" required></div>
             <div class="field" id="authNameField" style="margin-bottom:14px; display:none;"><label>ชื่อ</label><input type="text" id="authName" placeholder="ชื่อของคุณ" autocomplete="name"></div>
             <div class="field" style="margin-bottom:8px;"><label>รหัสผ่าน</label><input type="password" id="authPassword" placeholder="อย่างน้อย 6 ตัวอักษร" autocomplete="current-password" required></div>
-            <p id="authError" class="gate-form-error"></p>
+            <p id="authError" class="gate-form-error" role="alert"></p>
             <button type="submit" class="btn gate-submit-btn" id="authSubmitBtn">เข้าสู่ระบบ</button>
           </form>
           <div class="gate-footer">
@@ -924,7 +942,7 @@
         <div class="cal-topbar">
           <div class="cal-brand">
             <button class="cal-mark" type="button" id="calJumpBtn" title="เลือกวันที่" aria-label="เลือกวันที่"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>
-            <input type="month" id="calJumpDate" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
+            <input type="month" id="calJumpDate" tabindex="-1" aria-label="เลือกเดือน" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
             <div class="cal-title"><span id="calMonthName">-</span> <span class="cal-title-year" id="calYearName"></span></div>
           </div>
           <button class="cal-pill-btn" type="button" id="calTodayBtn">วันนี้</button>
@@ -2165,7 +2183,7 @@
 </div>
 
 <input type="file" id="avatarFileInput" accept="image/*" style="display:none;">
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="planDragTip"></div>
 <div id="printArea"></div>
 
@@ -2184,7 +2202,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.30.1';
+const APP_VERSION = '1.30.2';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -2232,7 +2250,14 @@ function toast(msg){
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2400);
 }
-function openModal(id){ if ($(id).style.display !== 'flex') delete modalEdits[id]; $(id).style.display = 'flex'; }
+const modalOpener = {};   // window id -> what had the focus when it opened, to go back to
+function openModal(id){
+  const el = $(id), wasOpen = el.style.display === 'flex';
+  if (!wasOpen){ delete modalEdits[id]; modalOpener[id] = document.activeElement; }
+  el.style.display = 'flex';
+  if (!wasOpen) el.firstElementChild.focus({ preventScroll: true });   // the window itself, not its first field: that would open a phone's keyboard
+}
+const openModals = () => [...document.querySelectorAll('.modal-overlay')].filter(m => m.style.display === 'flex');   // the last one is on top
 // Unsaved input per open window, so that Escape asks before throwing it away. Only what the user does counts (a form filled in by code fires no events): the
 // value a field had when it got the focus is compared with its value now, so typing and undoing it, or a save that empties the field, is not a change.
 const modalEdits = {};   // window id -> { fields: Map(field -> { before, changed }), other: a file was picked or a row was removed }
@@ -2263,11 +2288,25 @@ function hasUnsavedEdits(id){
 }
 let askingToClose = null;   // the window the "close without saving?" question is about: a save that finishes meanwhile takes the question away too
 function closeModal(id){
-  $(id).style.display = 'none';
-  if (askingToClose === id){ askingToClose = null; $('confirmModal').style.display = 'none'; confirmModalAction = null; confirmReturnFocus = null; }
+  if (askingToClose === id){ askingToClose = null; confirmModalAction = null; closeModal('confirmModal'); }
+  const el = $(id), active = document.activeElement, back = modalOpener[id];
+  const giveBack = el.style.display === 'flex' && (!active || active === document.body || el.contains(active));
+  el.style.display = 'none';
+  if (giveBack && back && back !== document.body){ gaveBackTo = back; back.isConnected ? back.focus({ preventScroll: true }) : refocusRedrawn(); }
 }
+// Saving redraws the list, and the row or button that got the focus back goes with it: go to its new copy (same onclick), or to the page heading
+let gaveBackTo = null;
+function refocusRedrawn(){
+  if (!gaveBackTo || gaveBackTo.isConnected || document.activeElement !== document.body || openModals().length) return;
+  const click = gaveBackTo.getAttribute('onclick'), copy = click && [...document.querySelectorAll('[onclick]')].find(x => x.getAttribute('onclick') === click && x.getClientRects().length);
+  gaveBackTo = copy || null;
+  (copy || $('pageTitle')).focus({ preventScroll: true });
+}
+document.addEventListener('focusin', e => { if (e.target !== gaveBackTo) gaveBackTo = null; });
+document.addEventListener('pointerdown', () => { gaveBackTo = null; });
+new MutationObserver(refocusRedrawn).observe(document.body, { childList: true, subtree: true });
 
-let confirmModalAction = null, confirmReturnFocus = null;   // confirmReturnFocus: the field to go back to when the user keeps editing
+let confirmModalAction = null;
 function confirmAction(message, onConfirm, title, okText, cancelText){
   askingToClose = null;
   $('confirmModalOkBtn').textContent = okText || 'ยืนยัน'; $('confirmModalCancelBtn').textContent = cancelText || 'ยกเลิก';
@@ -2277,23 +2316,60 @@ function confirmAction(message, onConfirm, title, okText, cancelText){
   confirmModalAction = onConfirm;
   openModal('confirmModal');
 }
-$('confirmModalCancelBtn').addEventListener('click', () => { closeModal('confirmModal'); confirmModalAction = null; if (confirmReturnFocus) confirmReturnFocus.focus(); confirmReturnFocus = null; });
+$('confirmModalCancelBtn').addEventListener('click', () => { closeModal('confirmModal'); confirmModalAction = null; });
 $('confirmModalOkBtn').addEventListener('click', () => {
   const action = confirmModalAction;
-  confirmReturnFocus = null;
   closeModal('confirmModal');
   confirmModalAction = null;
   if (action) action();
 });
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  const open = Array.from(document.querySelectorAll('.modal-overlay')).filter(m => m.style.display === 'flex');
-  if (!open.length) return;
-  const id = open[open.length-1].id, back = document.activeElement;
-  if (!hasUnsavedEdits(id)){ closeModal(id); if (id === 'confirmModal'){ confirmModalAction = null; if (confirmReturnFocus) confirmReturnFocus.focus(); confirmReturnFocus = null; } return; }
+// Closes the top window the way Escape does: at once, or after asking when something in it isn't saved.
+function dismissTopModal(){
+  const open = openModals(), id = open.length ? open[open.length - 1].id : '';
+  if (!id) return false;
+  if (!hasUnsavedEdits(id)){ closeModal(id); if (id === 'confirmModal') confirmModalAction = null; return true; }
   confirmAction('ข้อมูลที่กรอกไว้ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อมูลจะหาย', () => closeModal(id), 'ปิดโดยไม่บันทึก?', 'ปิดโดยไม่บันทึก', 'กลับไปกรอกต่อ');
-  confirmReturnFocus = back; askingToClose = id;
+  askingToClose = id;
   $('confirmModalCancelBtn').focus();   // Enter must not press a button in the form underneath
+  return true;
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){
+    if (dismissTopModal()) return;
+    const group = $('navGroupPopover').dataset.openGroup;
+    if (group){ closeNavGroupPopover(); document.querySelector(`.nav-item[data-group="${group}"]`).focus(); }
+    else if ($('railMenuPopover').style.display !== 'none'){ setRailMenu(false); $('railMenuBtn').focus(); }
+    else if ($('sidebar').classList.contains('open')){ setMobileMenu(false); $('mobileMenuBtn').focus(); }
+  } else if (e.key === 'Tab'){   // Tab stays inside the top window
+    const open = openModals(), top = open[open.length - 1];
+    if (!top) return;
+    const items = [...top.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')].filter(x => !x.matches(':disabled') && x.getClientRects().length);
+    if (!items.length){ e.preventDefault(); return; }
+    const first = items[0], last = items[items.length - 1], at = document.activeElement;
+    if (e.shiftKey ? at === first || !items.includes(at) : at === last || !top.contains(at)){ e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[onclick][tabindex="0"]')){   // a clickable row / card: same as a click
+    e.preventDefault(); e.target.click();
+  }
+});
+
+/* ---- Names for screen readers, set once from what is already on the page. Has to run before applyLanguage(), which then translates them ---- */
+const FIELD_NAMES = { salesStatusFilter:'สถานะ', projectsStatusFilter:'สถานะ', projectsInstallmentFilter:'งวดงาน', planListStatus:'สถานะ', equipmentTypeFilter:'ประเภทงาน', equipmentWarrantyFilter:'การรับประกัน', warehouseBrandFilter:'ยี่ห้อ',
+  warehouseTypeFilter:'ประเภท', serviceWarehouseBrandFilter:'ซัพพลายเออร์', serviceWarehouseTypeFilter:'ประเภทงาน', catalogBrandFilter:'ยี่ห้อ', customersTypeFilter:'ประเภทลูกค้า', auditActionFilter:'การกระทำ', trashTypeFilter:'ประเภท',
+  travelMonthFilter:'เดือน', travelYearFilter:'ปี', apptHour:'ชั่วโมง', apptMinute:'นาที', addUsrEmailDomain:'โดเมนอีเมล', photosEquipItemSel:'อุปกรณ์ในรูป', photosInstallItemSel:'อุปกรณ์ในรูป' };
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  const box = m.firstElementChild, title = box.querySelector('h3, .pdf-title');
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.tabIndex = -1;
+  if (title){ title.id = title.id || m.id + 'Title'; box.setAttribute('aria-labelledby', title.id); }
+});
+document.querySelectorAll('.field > label:not([for])').forEach(l => {   // a label belongs to the first control of its .field
+  if (l.control) return;
+  const el = l.parentElement.querySelector('input[id]:not([type="hidden"]), select[id], textarea[id]');
+  if (el && !(el.labels && el.labels.length)) l.htmlFor = el.id;
+});
+document.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach(el => {
+  if (el.hasAttribute('aria-label') || (el.labels && el.labels.length && !FIELD_NAMES[el.id])) return;
+  const name = FIELD_NAMES[el.id] || el.placeholder || el.title;
+  if (name) el.setAttribute('aria-label', name);
 });
 
 function setSync(state){
@@ -2345,6 +2421,7 @@ $('railMenuVersion').textContent = 'Version ' + APP_VERSION;
    applyAria() below also re-runs translatePage() on whatever just changed, so newly-created Thai nodes get caught the
    moment they appear rather than only on the initial pass. */
 const I18N_EN = {
+  'ข้ามไปเนื้อหา':'Skip to content', 'เมนูหลัก':'Main menu', 'เปลี่ยนรูป':'Change picture', 'เปิดดูรูปภาพ':'Open picture', 'การรับประกัน':'Warranty', 'การกระทำ':'Action', 'ชั่วโมง':'Hour', 'นาที':'Minute', 'เลือกเดือน':'Choose a month', 'อุปกรณ์ในรูป':'Equipment in the picture', 'โดเมนอีเมล':'E-mail domain', 'ปี':'Year',
   'วิธีใช้':'How it works', 'ตัวกรอง / อื่น ๆ':'Filters / more', 'ปิดโดยไม่บันทึก?':'Close without saving?', 'ปิดโดยไม่บันทึก':'Close without saving', 'กลับไปกรอกต่อ':'Keep editing',
   'ข้อมูลที่กรอกไว้ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อมูลจะหาย':'What you typed is not saved yet. If you close now, it will be lost.',
   // Nav / rail
@@ -2566,13 +2643,14 @@ $('langToggleBtn').addEventListener('click', () => {
 }
 
 /* ====== Sidebar / nav ====== */
+function setRailMenu(open){ $('railMenuPopover').style.display = open ? 'flex' : 'none'; $('railMenuBtn').setAttribute('aria-expanded', String(open)); }
 $('railMenuBtn').addEventListener('click', e => {
   e.stopPropagation();
-  const pop = $('railMenuPopover');
-  pop.style.display = pop.style.display === 'none' ? 'flex' : 'none';
+  setRailMenu($('railMenuPopover').style.display === 'none');
 });
+$('skipLink').addEventListener('click', () => $('pageTitle').focus());
 document.addEventListener('click', e => {
-  if (!$('railMenuBtn').contains(e.target) && !$('railMenuPopover').contains(e.target)) $('railMenuPopover').style.display = 'none';
+  if (!$('railMenuBtn').contains(e.target) && !$('railMenuPopover').contains(e.target)) setRailMenu(false);
   if (!e.target.closest('.nav-item[data-group]') && !$('navGroupPopover').contains(e.target)) closeNavGroupPopover();
 });
 document.querySelectorAll('.nav-item').forEach(btn => {
@@ -2621,28 +2699,30 @@ function renderGroupPopover(groupKey){
   const g = NAV_GROUPS[groupKey];
   $('navGroupPopover').innerHTML = `<div class="nav-group-title">${g.label}</div>` + g.tabs.filter(tab => currentUserRole === 'admin' || !ADMIN_ONLY_TABS.includes(tab)).map(tab => {
     const n = navAlertCache[tab] || 0;
-    return `<button type="button" class="nav-group-item ${tab === currentTab ? 'active' : ''}" data-tab="${tab}">
+    return `<button type="button" class="nav-group-item ${tab === currentTab ? 'active' : ''}" ${tab === currentTab ? 'aria-current="page"' : ''} data-tab="${tab}">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[tab]}</svg>
       <span>${NAV_LABELS[tab]}</span>${n ? `<span class="nav-group-count ${navAlertCache[tab + 'Late'] ? 'late' : ''}">${n > 99 ? '99+' : n}</span>` : ''}
     </button>`;
   }).join('');
 }
 let navGroupTimer = null;   // the one pending hover action (delayed close, or delayed switch to another group)
-function closeNavGroupPopover(){ clearTimeout(navGroupTimer); $('navGroupPopover').style.display = 'none'; $('navGroupPopover').dataset.openGroup = ''; }
+function closeNavGroupPopover(){ clearTimeout(navGroupTimer); $('navGroupPopover').style.display = 'none'; $('navGroupPopover').dataset.openGroup = ''; document.querySelectorAll('.nav-item[data-group]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
 $('navGroupPopover').addEventListener('click', e => {
   const btn = e.target.closest('.nav-group-item');
   if (!btn) return;
   closeNavGroupPopover();
   if (btn.dataset.tab === 'actionplan') selectedPlanProjectId = null;
   showTab(btn.dataset.tab);
+  if (!e.detail) $('pageTitle').focus();
 });
 function openNavGroupPopover(btn){
   clearTimeout(navGroupTimer);
   const groupKey = btn.dataset.group;
   const pop = $('navGroupPopover');
   if (pop.style.display !== 'none' && pop.dataset.openGroup === groupKey) return;
-  $('railMenuPopover').style.display = 'none';
+  setRailMenu(false);
   renderGroupPopover(groupKey);
+  document.querySelectorAll('.nav-item[data-group]').forEach(b => b.setAttribute('aria-expanded', String(b === btn)));
   pop.dataset.openGroup = groupKey;
   pop.style.display = 'flex';
   const r = btn.getBoundingClientRect();
@@ -2677,7 +2757,7 @@ document.querySelectorAll('.nav-item[data-group]').forEach(btn => {
     const isOpen = pop.style.display !== 'none' && pop.dataset.openGroup === btn.dataset.group;
     const byMouse = e.detail > 0 && lastPointer === 'mouse';   // detail 0 = keyboard
     if (isOpen && !byMouse) closeNavGroupPopover();   // a mouse click must not close what the hover just opened
-    else openNavGroupPopover(btn);
+    else { openNavGroupPopover(btn); if (!e.detail){ const first = $('navGroupPopover').querySelector('button'); if (first) first.focus(); } }   // opened with the keyboard: go in
   });
 });
 $('navGroupPopover').addEventListener('pointerenter', () => clearTimeout(navGroupTimer));
@@ -2705,22 +2785,53 @@ const TITLES = {
 // ค่าเดินทาง/ผู้ใช้งาน are no longer admin-only (each approved user keeps their own travel log and can see/edit their own
 // profile) - only audit/trash stay admin-only.
 const ADMIN_ONLY_TABS = ['audit','trash'];
+/* ---- The address keeps the open page (#cases), so a refresh stays on it and Back returns to the page before. history.state also holds which project the
+   plan / photo page shows. Signing in always starts at แดชบอร์ด (see "Login" in CLAUDE.md): only a reload of a signed-in page uses the address. ---- */
+const loadKind = (performance.getEntriesByType('navigation')[0] || {}).type;   // a link or bookmark ('navigate') doesn't count as a reload
+let pageFromAddress = loadKind === 'reload' ? { ...(history.state || {}), tab: location.hash.slice(1) } : null;   // used once, by the first sign-in callback of this load
+let goingBack = false;
+function pageState(){
+  const photo = currentTab === 'photos' ? photosProjectId : null, job = photo && data.projects.find(x => x.id === photo);
+  return { tab: currentTab, plan: currentTab === 'actionplan' ? selectedPlanProjectId : null, photo, list: job && job.jobType === 'sale' ? 'sales' : 'projects' };
+}
+function rememberPage(){
+  const now = pageState(), was = history.state || {};
+  if (was.tab === now.tab && (was.plan || null) === now.plan && (was.photo || null) === now.photo && location.hash === '#' + now.tab) return;
+  history[goingBack || !was.tab ? 'replaceState' : 'pushState'](now, '', '#' + now.tab);
+}
+function openRememberedPage(st, reload){
+  const tab = Object.hasOwn(TITLES, st.tab || '') ? st.tab : 'dashboard';
+  if (tab === 'actionplan') selectedPlanProjectId = st.plan || null;
+  if (tab === 'photos' && !reload) photosProjectId = st.photo || photosProjectId;
+  goingBack = true;
+  try{ showTab(tab === 'photos' && reload ? (st.list === 'sales' ? 'sales' : 'projects') : tab); } finally { goingBack = false; }   // a reload hasn't got the job's photos: its list instead
+}
+window.addEventListener('popstate', () => {
+  if (!currentUserUid || $('topbar').style.display === 'none') return;
+  if (openModals().length){   // Back closes the open window first, like Escape
+    history.pushState(pageState(), '', '#' + currentTab);
+    dismissTopModal(); return;
+  }
+  openRememberedPage({ ...(history.state || {}), tab: location.hash.slice(1) });
+});
 function showTab(tab){
   if (ADMIN_ONLY_TABS.includes(tab) && currentUserRole !== 'admin') tab = 'dashboard';
   currentTab = tab;
   document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
   $('tab-' + tab).style.display = 'block';
-  document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  document.querySelectorAll('.nav-item[data-group]').forEach(b => b.classList.toggle('active', NAV_GROUPS[b.dataset.group].tabs.includes(tab)));
+  document.querySelectorAll('.nav-item[data-tab]').forEach(b => { b.classList.toggle('active', b.dataset.tab === tab); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('.nav-item[data-group]').forEach(b => { const on = NAV_GROUPS[b.dataset.group].tabs.includes(tab); b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   if (tab === 'trash') loadTrash();   // trash is a one-time fetch, not a live listener (see "Soft-delete and Trash"); this used to be a click listener on its own nav button, which no longer exists now that it lives inside the ตั้งค่า flyout
+  rememberPage();
   $('pageTitle').textContent = TITLES[tab][0];
   $('pageSub').textContent = TITLES[tab][1];
   setMobileMenu(false);
   renderActiveTab();
 }
-document.querySelectorAll('.nav-item[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+document.querySelectorAll('.nav-item[data-tab]').forEach(btn => btn.addEventListener('click', e => {
   if (btn.dataset.tab === 'actionplan') selectedPlanProjectId = null;   // clicking the tab returns to the project list
   showTab(btn.dataset.tab);
+  if (!e.detail) $('pageTitle').focus();   // keyboard: on to the new page
 }));
 
 function renderActiveTab(){
@@ -2777,7 +2888,7 @@ function renderPager(key, total, pages){
   const en = currentLang === 'en';
   el.innerHTML = `
     <div class="pager-size">${en ? 'Show' : 'แสดง'}
-      <select onchange="setPageSize('${key}', this.value)">${PAGE_SIZES.map(n => `<option value="${n}" ${n === st.size ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select aria-label="${en ? 'Rows per page' : 'จำนวนรายการต่อหน้า'}" onchange="setPageSize('${key}', this.value)">${PAGE_SIZES.map(n => `<option value="${n}" ${n === st.size ? 'selected' : ''}>${n}</option>`).join('')}</select>
       ${en ? `per page · ${fmtNum(from)}–${fmtNum(to)} of ${fmtNum(total)}` : `รายการต่อหน้า · ${fmtNum(from)}–${fmtNum(to)} จากทั้งหมด ${fmtNum(total)} รายการ`}
     </div>
     <div class="pager-pages">
@@ -2867,7 +2978,10 @@ function labelCardCells(tb){
   tb.querySelectorAll('tr').forEach(tr => {
     const cells = [...tr.children];
     if (cells.length === 1 && cells[0].colSpan > 1) return;
-    cells.forEach((td, i) => { if (heads[i] && !td.dataset.label) td.dataset.label = heads[i]; });
+    cells.forEach((td, i) => { 
+      if (heads[i] && !td.dataset.label) td.dataset.label = heads[i];
+      if (heads[i]) td.querySelectorAll('input:not([aria-label]), select:not([aria-label]), textarea:not([aria-label])').forEach(el => { if (!el.title && !(el.labels && el.labels.length)) el.setAttribute('aria-label', heads[i]); });
+    });
   });
 }
 document.querySelectorAll('table.m-cards tbody').forEach(tb => { new MutationObserver(() => labelCardCells(tb)).observe(tb, { childList: true }); labelCardCells(tb); });
@@ -3032,6 +3146,8 @@ $('approvalRefreshBtn').addEventListener('click', () => location.reload());
 $('approvalSignOutBtn').addEventListener('click', () => auth.signOut());
 
 function showSignedOutUI(){
+  pageFromAddress = null;
+  history.replaceState(null, '', location.pathname + location.search);
   hideApprovalGate();
   detachListeners();
   currentUser = null; currentUserUid = null; currentUserRole = 'user'; currentUserStatus = 'approved';
@@ -3041,13 +3157,14 @@ function showSignedOutUI(){
   $('targetUserFilter').style.display = 'none';
   $('loadingOverlay').style.display = 'none';
   document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
-  $('railMenuPopover').style.display = 'none';
+  setRailMenu(false);
   updateAuthFormMode();
 }
 
 auth.onAuthStateChanged(async user => {
   if (!user){ showSignedOutUI(); return; }
   if (justLoggedInViaForm){
+    pageFromAddress = null;
     try{ localStorage.setItem(LOGIN_TS_KEY, String(Date.now())); }catch(e){}
     justLoggedInViaForm = false;
   }
@@ -3075,7 +3192,9 @@ auth.onAuthStateChanged(async user => {
   // Always land on แดชบอร์ด right after signing in ("ทุกครั้งที่ Login ให้ไปหน้าแดชบอร์ด...เป็นลำดับแรกเสมอ") - a plain
   // showTab(currentTab) would otherwise reuse whatever tab was left active from a PRIOR sign-in in the same browser
   // tab (currentTab is never reset on sign-out), landing back on e.g. ค่าเดินทาง instead of the overview page.
-  showTab('dashboard');
+  // Reloading a page that is already signed in is not a login: that one stays where it was.
+  const st = pageFromAddress; pageFromAddress = null;
+  if (st && st.tab) openRememberedPage(st, true); else showTab('dashboard');
 });
 
 async function resolveUserRole(){
@@ -3445,7 +3564,7 @@ function renderDashboard(){
   banner.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
 
   const card = (cls, label, n, sub, click) => `
-    <div class="stat-card ${cls} ${click ? 'clickable' : ''}" ${click ? `onclick="${click}"` : ''}>
+    <div class="stat-card ${cls} ${click ? 'clickable' : ''}" ${click ? `role="button" tabindex="0" onclick="${click}"` : ''}>
       <div class="stat-label">${label}</div><div class="stat-value">${n}</div><div class="stat-sub">${sub}</div>
     </div>`;
   const allLabel = jf === 'sale' ? 'ซื้อขายทั้งหมด' : jf === 'project' ? 'โครงการทั้งหมด' : 'ซื้อขาย / โครงการทั้งหมด';
@@ -3476,7 +3595,7 @@ function renderDashboard(){
   $('dashCols').innerHTML = ['pending','active','ended'].map(st => {
     const items = groups[st].slice().sort(sortBy[st]).slice(0, 8);
     const body = items.length ? items.map(p => `
-      <div class="dash-item" onclick="openProjectForm('${p.id}')">
+      <div class="dash-item" role="button" tabindex="0" onclick="openProjectForm('${p.id}')">
         <div class="dash-item-name">${escapeHtml(p.name)} ${jobBadge(p)}</div>
         <div class="cell-sub">${p.docNo ? escapeHtml(p.docNo) + ' · ' : ''}${escapeHtml(p.customerName || '-')} · ${periodText(p)}</div>
       </div>`).join('') : `<div class="dash-empty">ไม่มีรายการ</div>`;
@@ -3590,7 +3709,7 @@ function renderCalUpNext(){
     return `<div class="cal-agenda-row">
       <div class="cal-agenda-time">${d.getDate()} ${MONTH_TH[d.getMonth()]}</div>
       <div class="cal-agenda-rule" style="background:${e.late ? 'var(--danger)' : cat.dot};"></div>
-      <div><div class="cal-agenda-title" style="cursor:pointer;" onclick="${calOpen(e)}">${escapeHtml(e.title)}</div><div class="cal-agenda-meta">${escapeHtml(e.meta || '')}</div></div>
+      <div><div class="cal-agenda-title" style="cursor:pointer;" role="button" tabindex="0" onclick="${calOpen(e)}">${escapeHtml(e.title)}</div><div class="cal-agenda-meta">${escapeHtml(e.meta || '')}</div></div>
     </div>`;
   }).join('') : '<div class="cal-empty">ไม่มีรายการ</div>';
 }
@@ -3604,14 +3723,34 @@ function renderCalWeek(byDate){
     </div>`;
   }).join('') + '</div>';
 }
+const calPhone = matchMedia('(max-width:760px)');
+calPhone.addEventListener('change', () => { if (currentUserUid && currentTab === 'calendar') renderCalendar(); });
+const calDayHead = () => `<div class="cal-day-agenda-head">${CAL_DOW[calRefDate.getDay()]} ${calRefDate.getDate()} ${MONTH_TH_FULL[calRefDate.getMonth()]} ${calRefDate.getFullYear() + 543}</div>`;
+const calDayList = evs => `<div class="cal-day-agenda">${evs.length ? evs.map(e => calChip(e, false)).join('') : '<div class="cal-empty">ไม่มีรายการในวันนี้</div>'}</div>`;
+// Phone: titles can't be read in a 48px wide cell, so a day shows marks (an overdue case is a wider bar, not only another colour) and the picked day lists its records below
+function renderCalMonthPhone(byDate, gridStart, dowRow){
+  const m = calRefDate.getMonth(), today = todayStr(), picked = calYMD(calRefDate), en = currentLang === 'en';
+  let days = Array.from({ length: 42 }, (_, i) => calAddDays(gridStart, i));
+  if (days[35].getMonth() !== m) days = days.slice(0, 35);
+  const at = document.activeElement.dataset.day;   // new data redraws the grid: keep the focused day
+  $('calMain').innerHTML = dowRow + `<div class="cal-month-grid">${days.map(d => {
+    const ymd = calYMD(d), evs = byDate[ymd] || [];
+    return `<button type="button" class="cal-day-pick ${d.getMonth() !== m ? 'other-month' : ''} ${ymd === today ? 'today' : ''}" data-day="${ymd}" aria-pressed="${ymd === picked}" ${ymd === today ? 'aria-current="date"' : ''} onclick="calPickDay('${ymd}')"
+      aria-label="${d.getDate()} ${en ? translateMonths(MONTH_TH_FULL[d.getMonth()]) : MONTH_TH_FULL[d.getMonth()]} ${evs.length} ${en ? (evs.length === 1 ? 'record' : 'records') : 'รายการ'}"><span class="cal-month-date">${d.getDate()}</span>
+      <span class="cal-dots">${evs.slice(0, 4).map(e => e.late ? '<i class="late"></i>' : `<i style="background:${CAL_CATS[e.cat].dot}"></i>`).join('')}</span></button>`;
+  }).join('')}</div><div class="cal-picked" aria-live="polite">${calDayHead()}${calDayList(byDate[picked] || [])}</div>`;
+  const again = at && document.querySelector(`[data-day="${at}"]`); if (again) again.focus({ preventScroll: true });
+}
+function calPickDay(ymd){ calGoToDate(ymd); const b = document.querySelector(`[data-day="${ymd}"]`); if (b) b.focus({ preventScroll: true }); }
 function renderCalMonth(byDate){
   const y = calRefDate.getFullYear(), m = calRefDate.getMonth(), today = todayStr();
   const gridStart = calAddDays(new Date(y, m, 1), -((new Date(y, m, 1).getDay() + 6) % 7));
   const dowMonFirst = currentLang === 'en' ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] : ['จ','อ','พ','พฤ','ศ','ส','อา'];
   const dowRow = '<div class="cal-month-dow">' + dowMonFirst.map(x => `<span>${x}</span>`).join('') + '</div>';
+  if (calPhone.matches){ renderCalMonthPhone(byDate, gridStart, dowRow); return; }
   const grid = Array.from({ length: 42 }, (_, i) => calAddDays(gridStart, i)).map(d => {
     const ymd = calYMD(d), evs = byDate[ymd] || [], otherMonth = d.getMonth() !== m, isToday = ymd === today;
-    const shown = evs.slice(0, 3), more = evs.length > 3 ? `<div class="cal-month-more">+${evs.length - 3} ${currentLang === 'en' ? 'more' : 'เพิ่มเติม'}</div>` : '';
+    const shown = evs.slice(0, 3), more = evs.length > 3 ? `<button type="button" class="cal-month-more" onclick="calView = 'day'; calGoToDate('${ymd}')">+${evs.length - 3} ${currentLang === 'en' ? 'more' : 'เพิ่มเติม'}</button>` : '';
     return `<div class="cal-month-cell ${otherMonth ? 'other-month' : ''} ${isToday ? 'today' : ''}">
       <div class="cal-month-date">${d.getDate()}</div>${shown.map(e => calChip(e, true)).join('')}${more}
     </div>`;
@@ -3620,13 +3759,12 @@ function renderCalMonth(byDate){
 }
 function renderCalDay(byDate){
   const ymd = calYMD(calRefDate), evs = byDate[ymd] || [];
-  $('calMain').innerHTML = `<div class="cal-day-agenda-head">${CAL_DOW[calRefDate.getDay()]} ${calRefDate.getDate()} ${MONTH_TH_FULL[calRefDate.getMonth()]} ${calRefDate.getFullYear() + 543}</div>
-    <div class="cal-day-agenda">${evs.length ? evs.map(e => calChip(e, false)).join('') : '<div class="cal-empty">ไม่มีรายการในวันนี้</div>'}</div>`;
+  $('calMain').innerHTML = calDayHead() + calDayList(evs);
 }
 function renderCalendar(){
   $('calMonthName').textContent = MONTH_TH_FULL[calRefDate.getMonth()];
   $('calYearName').textContent = calRefDate.getFullYear() + 543;
-  document.querySelectorAll('.cal-switch-item').forEach(b => b.classList.toggle('active', b.dataset.view === calView));
+  document.querySelectorAll('.cal-switch-item').forEach(b => { b.classList.toggle('active', b.dataset.view === calView); b.setAttribute('aria-pressed', String(b.dataset.view === calView)); });
   $('calJumpDate').value = calYMD(calRefDate).slice(0, 7);   // <input type="month"> takes "YYYY-MM", no day
   renderCalCatList();
   renderCalUpNext();
@@ -3802,7 +3940,7 @@ function renderJobs(kind){
     const workCells = (sale ? '' : wchk((p.plan || []).length > 0, 'แผนการดำเนินงาน'))
       + photoChk('equipment', p.photoCounts && p.photoCounts.equipment, 'รูปภาพอุปกรณ์') + photoChk('install', p.photoCounts && p.photoCounts.install, 'รูปภาพงานติดตั้ง');
     return `
-    <tr class="job-row" onclick="if(!event.target.closest('.row-actions')) openProjectView('${p.id}')">
+    <tr class="job-row" tabindex="0" onclick="if(!event.target.closest('.row-actions')) openProjectView('${p.id}')">
       <td>${p.docNo ? `<span class="docno">${escapeHtml(p.docNo)}</span>` : '<span class="cell-sub">-</span>'}</td>
       ${instCell}
       <td><b>${escapeHtml(p.name)}</b>${p.notes ? `<div class="cell-sub">${escapeHtml(p.notes)}</div>` : ''}</td>
@@ -4876,7 +5014,7 @@ function renderActionPlan(){
   if (planDrag) return;   // don't rebuild the DOM under an in-progress drag
   const visible = getVisibleProjects().filter(pr => !isSale(pr));   // sales have no Action Plan
   const p = visible.find(pr => pr.id === selectedPlanProjectId);
-  if (selectedPlanProjectId && !p) selectedPlanProjectId = null;   // project was deleted, or hidden by the person filter
+  if (selectedPlanProjectId && !p && loaded.projects) selectedPlanProjectId = null;   // project was deleted, or hidden by the person filter
   $('planListView').style.display = p ? 'none' : '';
   $('planDetailView').style.display = p ? '' : 'none';
   if (p) renderPlanDetail(p); else renderPlanList(visible);
@@ -4917,7 +5055,7 @@ function renderPlanList(projects){
   const view = pageSlice('plan', list);
   $('planCards').innerHTML = list.length ? view.map(pr => {
     const sm = planSummary(pr);
-    return `<div class="plan-card" onclick="openActionPlan('${pr.id}')">
+    return `<div class="plan-card" role="group" aria-label="${escapeHtml(pr.name)}" tabindex="0" onclick="openActionPlan('${pr.id}')">
       <div class="plan-card-top"><b>${escapeHtml(pr.name)}</b>${statusBadge(projectStatus(pr))}</div>
       <div class="cell-sub">${pr.docNo ? `<span class="docno">${escapeHtml(pr.docNo)}</span> ` : ''}${escapeHtml(pr.customerName || '-')}${pr.contractNo ? ' · ' + escapeHtml(pr.contractNo) : ''}</div>
       ${sm.steps
@@ -4996,7 +5134,7 @@ function renderPlanDetail(p){
     : `<div class="dash-empty" style="text-align:center; padding:30px 0;">โครงการนี้ยังไม่มีแผนดำเนินการ — กด "แก้ไขแผนดำเนินการ" เพื่อเพิ่มหัวข้อและกำหนดวันที่</div>${renderPlanTable(p)}`);
 }
 ['planListSearch', 'planListStatus'].forEach(id => $(id).addEventListener('input', renderActionPlan));
-$('planBackBtn').addEventListener('click', () => { selectedPlanProjectId = null; renderActionPlan(); window.scrollTo(0, 0); });
+$('planBackBtn').addEventListener('click', () => { selectedPlanProjectId = null; rememberPage(); renderActionPlan(); window.scrollTo(0, 0); });
 $('planEditProjectBtn').addEventListener('click', () => { if (selectedPlanProjectId) openProjectForm(selectedPlanProjectId); });
 $('planPhotosBtn').addEventListener('click', () => { if (selectedPlanProjectId) openPhotosPage(selectedPlanProjectId); });
 function openActionPlan(id){ selectedPlanProjectId = id; showTab('actionplan'); }
@@ -5361,7 +5499,7 @@ function renderWarehouse(){
   lastList.warehouse = rows;
   const view = pageSlice('warehouse', rows);
   $('warehouseBody').innerHTML = rows.length ? view.map(w => `
-    <tr onclick="openSerialModal('${w.id}')" title="กดเพื่อดู Serial Number และประวัติการเบิก">
+    <tr tabindex="0" onclick="openSerialModal('${w.id}')" title="กดเพื่อดู Serial Number และประวัติการเบิก">
       <td>${escapeHtml(w.part || '-')}</td>
       <td>${escapeHtml(w.brand || '-')}</td>
       <td>${escapeHtml(w.type || '-')}</td>
@@ -5548,7 +5686,7 @@ function renderServiceWarehouse(){
   lastList.serviceWarehouse = rows;
   const view = pageSlice('serviceWarehouse', rows);
   $('serviceWarehouseBody').innerHTML = rows.length ? view.map(s => `
-    <tr onclick="if(!event.target.closest('.row-actions')) openServiceWarehouseView('${s.id}')" title="กดเพื่อดูรายละเอียด">
+    <tr tabindex="0" onclick="if(!event.target.closest('.row-actions')) openServiceWarehouseView('${s.id}')" title="กดเพื่อดูรายละเอียด">
       <td>${escapeHtml(s.part || '-')}</td>
       <td>${escapeHtml(s.brand || '-')}</td>
       <td>${escapeHtml(s.type || '-')}</td>
@@ -5720,7 +5858,7 @@ function travelLegRow(t, num, isReturn){
   const from = isReturn ? t.toLocation : t.fromLocation, to = isReturn ? t.fromLocation : t.toLocation;
   const toll = isReturn ? t.returnTollFee : t.tollFee, parking = isReturn ? t.returnParkingFee : t.parkingFee, other = isReturn ? t.returnOtherFee : t.otherFee;
   const total = isReturn ? travelReturnTotal(t) : t.total;
-  return `<tr ${isReturn ? '' : `onclick="if(!event.target.closest('.row-actions')) openTravelView('${t.id}')" title="กดเพื่อดูรายละเอียด"`}>
+  return `<tr ${isReturn ? '' : `tabindex="0" onclick="if(!event.target.closest('.row-actions')) openTravelView('${t.id}')" title="กดเพื่อดูรายละเอียด"`}>
     <td class="cell-sub">${num != null ? num : ''}</td>
     <td class="cell-sub">${isReturn ? 'กลับ' : 'ไป'}</td>
     <td style="white-space:nowrap;">${fmtDate(t.date)}</td>
@@ -5781,7 +5919,7 @@ let travelViewMode = false;
 let travelNewPhotoData = null, travelNewPhotoType = null;
 function renderTravelNewPhotoGrid(){
   $('travelNewPhotoGrid').innerHTML = travelNewPhotoData
-    ? `<div class="photo-item"><img src="data:${escapeHtml(travelNewPhotoType || 'image/jpeg')};base64,${escapeHtml(travelNewPhotoData)}" alt="" loading="lazy" onclick="window.open(this.src,'_blank')">
+    ? `<div class="photo-item"><img src="data:${escapeHtml(travelNewPhotoType || 'image/jpeg')};base64,${escapeHtml(travelNewPhotoData)}" alt="" loading="lazy" role="button" tabindex="0" aria-label="เปิดดูรูปภาพ" onclick="window.open(this.src,'_blank')">
         <button type="button" class="icon-btn delete-btn" onclick="deleteTravelNewPhoto()" aria-label="ลบรูปภาพ">ลบ</button></div>`
     : '<span class="cell-sub">ยังไม่มีรูปภาพ</span>';
   $('travelNewPhotoAddLabel').style.display = travelNewPhotoData ? 'none' : 'inline-block';
@@ -6001,7 +6139,7 @@ function openTravelPhotoModal(id){
 function renderTravelPhotoGrid(){
   const t = data.travel.find(x => x.id === travelPhotoTripId);
   $('travelPhotoGrid').innerHTML = t && t.photoData
-    ? `<div class="photo-item"><img src="data:${escapeHtml(t.photoType || 'image/jpeg')};base64,${escapeHtml(t.photoData)}" alt="" loading="lazy" onclick="window.open(this.src,'_blank')">
+    ? `<div class="photo-item"><img src="data:${escapeHtml(t.photoType || 'image/jpeg')};base64,${escapeHtml(t.photoData)}" alt="" loading="lazy" role="button" tabindex="0" aria-label="เปิดดูรูปภาพ" onclick="window.open(this.src,'_blank')">
         <button type="button" class="icon-btn delete-btn" onclick="deleteTravelPhoto()" aria-label="ลบรูปภาพ">ลบ</button></div>`
     : '<span class="cell-sub">ยังไม่มีรูปภาพ</span>';
   // only one photo per trip - hide "+ แนบรูปภาพ" once one exists; delete first to replace it
@@ -6381,7 +6519,7 @@ function renderPhotoGrids(){
     const gridId = set === 'equipment' ? 'photosEquipGrid' : 'photosInstallGrid';
     $(set === 'equipment' ? 'photosEquipCount' : 'photosInstallCount').textContent = list.length ? `(${list.length})` : '';
     $(gridId).innerHTML = list.map(ph => `<div class="photo-item">
-        <img src="data:${escapeHtml(ph.type || 'image/jpeg')};base64,${escapeHtml(ph.data)}" alt="${escapeHtml(ph.name)}" loading="lazy" onclick="window.open(this.src, '_blank')">
+        <img src="data:${escapeHtml(ph.type || 'image/jpeg')};base64,${escapeHtml(ph.data)}" alt="${escapeHtml(ph.name)}" loading="lazy" role="button" tabindex="0" aria-label="${currentLang === 'en' ? 'Open picture' : 'เปิดดูรูปภาพ'} ${escapeHtml(ph.name)}" onclick="window.open(this.src,'_blank')">
         <button type="button" class="icon-btn delete-btn" onclick="deleteProjectPhoto('${ph.id}')" aria-label="ลบรูปภาพ">ลบ</button>
         <span class="cell-sub">${equipCaption(ph) ? escapeHtml(equipCaption(ph)) : '<i>ไม่ระบุอุปกรณ์</i>'} · ${fmtBytes(ph.size || 0)}</span>
       </div>`).join('') || '<span class="cell-sub">ยังไม่มีรูปภาพ</span>';
@@ -6541,7 +6679,7 @@ async function getCatalogBytes(cat){
 
 /* ---- postcards ---- */
 function postcardHtml(o){
-  return `<div class="postcard" onclick="${o.open}">
+  return `<div class="postcard" role="group" aria-label="${escapeHtml(o.title)}" tabindex="0" onclick="${o.open}">
     <div class="pc-img"><img src="${escapeHtml(o.thumb)}" alt="" loading="lazy">${o.sample ? '<span class="pc-sample">ตัวอย่าง</span>' : ''}<span class="pc-badge">${o.pages || '-'} หน้า</span></div>
     <div class="pc-title">${escapeHtml(o.title)}</div>
     <div class="pc-sub">${escapeHtml([o.brand, o.category].filter(Boolean).join(' · ') || '-')} · ${fmtBytes(o.size || 0)}</div>
@@ -6764,7 +6902,7 @@ function renderCustomers(){
   lastList.customers = rows;
   const view = pageSlice('customers', rows);
   $('customersBody').innerHTML = rows.length ? view.map(c => `
-    <tr onclick="openCustomerProjects('${c.id}')" title="กดเพื่อดูโครงการของลูกค้า">
+    <tr tabindex="0" onclick="openCustomerProjects('${c.id}')" title="กดเพื่อดูโครงการของลูกค้า">
       <td><b>${escapeHtml(c.name)}</b></td>
       <td>${c.type && CUSTOMER_TYPES[c.type] ? `<span class="badge ${c.type === 'gov' ? 'doing' : 'none'}">${CUSTOMER_TYPES[c.type]}</span>` : '-'}</td>
       <td style="max-width:260px;">${escapeHtml(c.address || '-')}</td>
@@ -6978,7 +7116,7 @@ function renderCases(){
   const view = pageSlice('cases', rows);
   $('casesBody').innerHTML = casesUnavailable ? `<tr><td colspan="7" class="empty-row">ยังใช้งานเคสบริการไม่ได้: ต้องเผยแพร่กฎ Firestore ชุดใหม่ (pm_cases) ที่ Firebase Console</td></tr>`
     : rows.length ? view.map(({ c, sla }) => `
-    <tr class="job-row" onclick="openCaseView('${c.id}')" title="กดเพื่อดูรายละเอียดเคส">
+    <tr class="job-row" tabindex="0" onclick="openCaseView('${c.id}')" title="กดเพื่อดูรายละเอียดเคส">
       <td><span class="docno">${escapeHtml(c.docNo || '-')}</span></td>
       <td><b>${escapeHtml(c.name)}</b></td>
       <td>${escapeHtml(c.customerName || '-')}</td>
@@ -7669,7 +7807,7 @@ function renderUsers(){
     const displayName = userFullNameTH(u);
     const initial = (displayName || u.email || '?').trim().charAt(0).toUpperCase();
     const avatar = u.isPending ? `<div class="user-avatar" style="cursor:default; background:var(--paper-dim); color:var(--ink-soft);">${escapeHtml(initial)}</div>`
-      : `<div class="user-avatar" title="คลิกเพื่อเปลี่ยนรูป" onclick="pickAvatar('${u.id}')">${u.avatarBase64 ? `<img src="${escapeHtml(u.avatarBase64)}" alt="">` : escapeHtml(initial)}</div>`;
+      : `<div class="user-avatar" role="button" tabindex="0" aria-label="เปลี่ยนรูป" title="คลิกเพื่อเปลี่ยนรูป" onclick="pickAvatar('${u.id}')">${u.avatarBase64 ? `<img src="${escapeHtml(u.avatarBase64)}" alt="">` : escapeHtml(initial)}</div>`;
     const isMe = u.id === currentUserUid;
     const roleCell = isAdmin
       ? `<select class="filter-control" onchange="setUserRole('${escapeHtml(u.id)}', ${u.isPending}, this.value)" ${isMe ? 'disabled title="ไม่สามารถเปลี่ยนสิทธิ์ของตัวเอง"' : ''}>
@@ -7720,7 +7858,7 @@ const addUsrPositionSel = makeAddableSelect({ sel:'addUsrPosition', addBtn:'addU
 let addUsrPhotoData = null;
 function renderAddUsrPhotoGrid(){
   $('addUsrPhotoGrid').innerHTML = addUsrPhotoData
-    ? `<div class="photo-item"><img src="${escapeHtml(addUsrPhotoData)}" alt="" loading="lazy" onclick="window.open(this.src,'_blank')">
+    ? `<div class="photo-item"><img src="${escapeHtml(addUsrPhotoData)}" alt="" loading="lazy" role="button" tabindex="0" aria-label="เปิดดูรูปภาพ" onclick="window.open(this.src,'_blank')">
         <button type="button" class="icon-btn delete-btn" onclick="deleteAddUsrPhoto()" aria-label="ลบรูปภาพ">ลบ</button></div>`
     : '<span class="cell-sub">ยังไม่มีรูปภาพ</span>';
   $('addUsrPhotoAddLabel').style.display = addUsrPhotoData ? 'none' : 'inline-block';
