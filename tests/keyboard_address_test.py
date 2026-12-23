@@ -99,6 +99,6 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     page.evaluate("renderCalendar()"); assert page.evaluate("document.activeElement.dataset.day") == '2026-03-20', "new data keeps the focused day"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("getComputedStyle(document.getElementById('sidebar')).visibility") == 'hidden'; page.click('#mobileMenuBtn'); page.wait_for_timeout(350)
-    assert page.evaluate("getComputedStyle(document.getElementById('sidebar')).visibility") == 'visible'; page.keyboard.press('Escape'); page.wait_for_timeout(350); assert focus(page) == 'mobileMenuBtn'
+    assert page.evaluate("getComputedStyle(document.getElementById('sidebar')).visibility") == 'visible'; assert page.evaluate("document.getElementById('skipLink').getBoundingClientRect().bottom") <= 0, "the skip button stays out of sight in the open drawer"; page.keyboard.press('Escape'); page.wait_for_timeout(350); assert focus(page) == 'mobileMenuBtn'
     assert errors == [], errors
 print("OK")

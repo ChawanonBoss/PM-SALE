@@ -1,3 +1,4 @@
+import re
 import sys, os, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import new_page, serve_repo, goto_tab
@@ -97,21 +98,33 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     assert page.inner_text('#caseDueHint') == '4 ม.ค. 2570'
     assert page.input_value('#caseAssignee') == 'u1' and page.locator('#caseAssignee option').count() == 4
     page.fill('#caseName', 'เข้าระบบ <b>NVR</b> ไม่ได้'); page.fill('#caseCustomer', 'โรงเรียน ง')
-    assert page.input_value('#caseContact') == 'คุณเอ 02-000-0000', "known customer fills the contact"
-    page.select_option('#caseProject', 'p1'); page.select_option('#caseEquip', 'r1::SN-42')
+    assert page.input_value('#caseContact') == 'คุณเอ' and page.input_value('#casePhone') == '02-000-0000', "known customer fills the contact"
+    page.select_option('#caseProject', 'p1'); page.select_option('#caseKind', 'Hardware')
+    page.fill('#caseSerial', 'nope'); page.press('#caseSerial', 'Tab'); assert 'ไม่พบ' in page.inner_text('#caseSerialHint') and page.input_value('#caseEquip') == ''
+    page.fill('#caseSerial', 'sn 42'); assert page.input_value('#caseEquip') == 'ACME NVR 16' and page.is_visible('#caseSerialHint'), "a serial fills in the equipment" 
     assert 'ในประกัน' in page.inner_text('#caseWarranty') and '30 มิ.ย. 2570' in page.inner_text('#caseWarranty')
+    code = page.inner_text('#caseRef')
     page.fill('#caseDetail', 'รหัสผ่านไม่ถูกต้อง'); page.select_option('#caseAssignee', 'u2'); shot('case_form')
     page.click('#caseSaveBtn'); page.wait_for_timeout(300)
     c = next(x for x in cases() if x['createdBy'] == 'u1')
-    assert c['status'] == 'new' and c['openDate'] == '2026-12-22' and c['customerId'] == 'c1' and c['equipLabel'] == 'ACME NVR 16 — SN SN-42' and c['assigneeName'] == 'วิภา', c
+    assert c['status'] == 'new' and c['openDate'] == '2026-12-22' and c['customerId'] == 'c1' and c['equipLabel'] == 'ACME NVR 16 — SN SN-42' and c['equipKey'] == 'r1::SN-42' and c['serial'] == 'SN-42' and c['kind'] == 'Hardware' and c['phone'] == '02-000-0000' and 'requestId' not in c and c['assigneeName'] == 'วิภา', c
     page.evaluate("db.collection('pm_cases').doc('badStatus').delete()"); page.wait_for_timeout(100)   # its number, -999999, must not have been continued from
-    assert c['docNo'].startswith('CS') and c['docNo'].endswith('-001') and 'เหลือ 7 วัน' in row(c['docNo']).inner_text()
+    assert re.fullmatch('[A-Z2-9]{4}-[A-Z2-9]{2}', c['docNo']) and c['docNo'] == code and page.evaluate("n => window.__mockStore['pm_counters'].get(n).n", code) == 1 and 'เหลือ 7 วัน' in row(c['docNo']).inner_text()
     assert page.locator('#casesBody b b').count() == 0, "typed HTML is escaped"
     shot('case_list')
     # a second one gets the next number; the customer can be typed freely
-    page.click('#casesCreateBtn'); page.fill('#caseName', 'เรื่องที่สอง'); page.fill('#caseCustomer', 'ลูกค้าใหม่'); page.fill('#caseDetail', 'y'); page.click('#caseSaveBtn'); page.wait_for_timeout(300)
+    page.click('#casesCreateBtn'); assert page.inner_text('#caseRef') != code; page.evaluate("c => { $('caseRef').value = c; }", code)   # already used: another one is drawn
+    page.fill('#caseName', 'เรื่องที่สอง'); page.fill('#caseCustomer', 'ลูกค้าใหม่'); page.select_option('#caseKind', 'Software'); page.fill('#caseDetail', 'y'); page.click('#caseSaveBtn'); page.wait_for_timeout(300)
     c2 = next(x for x in cases() if x['name'] == 'เรื่องที่สอง')
-    assert c2['docNo'].endswith('-002') and c2['customerId'] == '' and c2['assigneeUid'] == 'u1'
+    assert c2['docNo'] != code and re.fullmatch('[A-Z2-9]{4}-[A-Z2-9]{2}', c2['docNo']) and c2['customerId'] == '' and c2['assigneeUid'] == 'u1'
+
+    # a serial finds its job and customer, but only once it is complete; another customer drops them again
+    page.evaluate("""async () => { const p = (id, cus, sn) => db.collection('pm_projects').doc(id).set({ jobType: 'sale', docNo: 'SO-' + id, name: id, customerId: cus, customerName: cus, startDate: '2026-12-01', createdBy: 'u1', items: [{ rid: 'r', kind: 'good', brand: 'Asus', name: id, serials: [sn], qty: 1 }] });
+      await p('sA', 'CusA', 'SN-1'); await p('sB', 'CusB', 'SN-10'); }"""); page.wait_for_timeout(200)
+    page.click('#casesCreateBtn'); page.type('#caseSerial', 'SN-10'); page.press('#caseSerial', 'Tab')
+    assert page.input_value('#caseCustomer') == 'CusB' and page.input_value('#caseProject') == 'sB' and page.input_value('#caseEquip') == 'Asus sB'
+    page.fill('#caseCustomer', 'โรงเรียน ง'); assert page.input_value('#caseProject') == '' and page.input_value('#caseSerial') == '' and page.input_value('#caseEquip') == ''
+    page.click('#caseCancelBtn'); page.evaluate("async () => { for (const i of ['sA', 'sB']) await db.collection('pm_projects').doc(i).delete(); }"); page.wait_for_timeout(100)
 
     # ---- filters: mine ----
     page.select_option('#casesMineFilter', 'mine'); assert page.locator('#casesBody tr').count() == 2
@@ -136,9 +149,9 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     assert next(x for x in cases() if x['id'] == c['id'])['status'] == 'doing' and page.input_value('#cvText') == ''
     assert page.locator('#cvLog .photo-item').count() == 4 and 'เปิดเคส' in page.inner_text('#cvLog')
     # editing keeps a job this person can't see
-    page.click('#cvEditBtn'); assert page.input_value('#caseProject') == 'p1' and page.input_value('#caseEquip') == 'r1::SN-42'
+    page.click('#cvEditBtn'); assert page.input_value('#caseProject') == 'p1' and page.input_value('#caseSerial') == 'SN-42' and page.input_value('#caseEquip') == 'ACME NVR 16' and page.is_editable('#caseContact')
     page.click('#caseSaveBtn'); page.wait_for_timeout(200)
-    e = next(x for x in cases() if x['id'] == c['id']); assert e['projectId'] == 'p1' and e['warrantyExpiry'] == c['warrantyExpiry'] and e['customerId'] == 'c1', e
+    e = next(x for x in cases() if x['id'] == c['id']); assert e['projectId'] == 'p1' and e['equipKey'] == 'r1::SN-42' and e['equipLabel'] == c['equipLabel'] and e['warrantyExpiry'] == c['warrantyExpiry'] and e['customerId'] == 'c1', e
     shot('case_view')
 
     # ---- closing needs cause + solution, then locks the case ----

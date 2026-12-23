@@ -89,7 +89,7 @@
   :focus-visible{ outline:2px solid var(--accent-ink); outline-offset:2px; }
   tr:focus-visible{ outline-offset:-2px; }
   [tabindex="-1"]:focus{ outline:none; }   /* a window or page heading that got the focus from code */
-  .skip-link{ position:fixed; left:12px; top:-60px; z-index:800; padding:11px 18px; border:none; border-radius:14px; background:var(--ink); color:var(--paper); font-size:14px; font-weight:600; }
+  .skip-link{ position:fixed; left:12px; top:-60px; white-space:nowrap; z-index:800; padding:11px 18px; border:none; border-radius:14px; background:var(--ink); color:var(--paper); font-size:14px; font-weight:600; }
   .skip-link:focus{ top:12px; }
   ::placeholder{ color:var(--ink-soft); opacity:1; }
 
@@ -165,6 +165,9 @@
   .case-req-text .cell-sub{ white-space:pre-line; max-height:7.5em; overflow-y:auto; }
   .case-qr-new{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px; }
   .case-qr-new .field{ flex:1 1 260px; margin:0; }
+  .case-modal-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; }
+  .case-ref{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; } .case-ref .docno{ font-size:15px; white-space:nowrap; }
+  #caseModal input[readonly], #caseModal select:disabled{ appearance:none; -webkit-appearance:none; background:rgba(var(--sh-lo),0.16); box-shadow:none; color:var(--ink); opacity:1; cursor:default; }
   .case-qr{ display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
   .case-qr canvas{ width:210px; height:210px; border-radius:14px; image-rendering:pixelated; }
   .case-qr > div{ flex:1 1 220px; display:flex; flex-direction:column; gap:10px; }
@@ -2063,16 +2066,24 @@
 </div>
 <div class="modal-overlay" id="caseModal" style="display:none;">
   <div class="modal" style="max-width:640px;">
-    <h3 class="serif" id="caseModalTitle" style="font-size:19px; margin-bottom:14px;">เปิดเคสใหม่</h3>
+    <div class="case-modal-head">
+      <h3 class="serif" id="caseModalTitle" style="font-size:19px;">เปิดเคสใหม่</h3>
+      <div class="case-ref"><label class="cell-sub" for="caseRef">รหัสอ้างอิงลูกค้า</label><output class="docno" id="caseRef"></output></div>
+    </div>
     <form id="caseForm">
       <div class="form-grid">
+        <p class="full cell-sub" id="caseLockNote" style="display:none;"></p>
         <div class="field full"><label for="caseName">เรื่อง *</label><input type="text" id="caseName" maxlength="200" required></div>
         <div class="field"><label for="caseCustomer">ลูกค้า * (เลือก หรือพิมพ์เอง)</label><input type="text" id="caseCustomer" list="caseCustomerList" maxlength="200" autocomplete="off" required><datalist id="caseCustomerList"></datalist></div>
-        <div class="field"><label for="caseContact">ผู้ติดต่อ / เบอร์โทร</label><input type="text" id="caseContact" maxlength="200"></div>
         <div class="field"><label for="caseProject">โครงการ / ซื้อขาย (ถ้ามี)</label><select id="caseProject"></select></div>
-        <div class="field"><label for="caseEquip">อุปกรณ์ / Serial (ถ้ามี)</label><select id="caseEquip"></select></div>
+        <div class="field"><label for="caseContact">ผู้ติดต่อ</label><input type="text" id="caseContact" maxlength="200"></div>
+        <div class="field"><label for="casePhone">เบอร์มือถือ</label><input type="tel" id="casePhone" maxlength="200"></div>
+        <div class="field"><label for="caseSerial">Serial Number (ถ้ามี)</label><input type="text" id="caseSerial" list="caseSerialList" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="caseSerialHint"><datalist id="caseSerialList"></datalist></div>
+        <div class="field"><label for="caseEquip">อุปกรณ์ (ถ้ามี)</label><input type="text" id="caseEquip" list="caseEquipList" maxlength="200" autocomplete="off" placeholder="เช่น PC Asus AE4123"><datalist id="caseEquipList"></datalist></div>
+        <div class="full cell-sub" id="caseSerialHint" role="status" style="display:none;"></div>
         <div class="full" id="caseWarranty" style="display:none;"></div>
         <div class="field full"><label for="caseDetail">รายละเอียดปัญหา *</label><textarea id="caseDetail" maxlength="5000" required></textarea></div>
+        <div class="field"><label for="caseKind">ประเภท *</label><select id="caseKind" required><option value="">— เลือก —</option><option value="Hardware">Hardware</option><option value="Software">Software</option></select></div>
         <div class="field"><label for="caseChannel">ช่องทางที่แจ้ง</label><select id="caseChannel"></select></div>
         <div class="field"><label for="caseAssignee">ผู้รับผิดชอบ *</label><select id="caseAssignee" required></select></div>
         <div class="full" style="font-size:13px;"><span>กำหนดเสร็จ</span>: <b id="caseDueHint"></b> <span>(7 วันทำการ)</span></div>
@@ -2087,15 +2098,16 @@
 <div class="modal-overlay" id="caseFormModal" style="display:none;">
   <div class="modal" style="max-width:620px;">
     <h3 class="serif" style="font-size:19px; margin-bottom:6px;">QR แจ้งปัญหาของลูกค้า</h3>
-    <p class="cell-sub" style="margin-bottom:14px;">ลูกค้าแต่ละเจ้ามี QR ของตัวเอง ใช้ได้ตลอด ชื่อลูกค้าถูกล็อกไว้กับ QR</p>
+    <p class="cell-sub" style="margin-bottom:14px;">QR ใช้ได้ตลอด ชื่อลูกค้าและโครงการถูกล็อกไว้กับ QR ลูกค้าที่มีหลายงานใช้ QR แยกงานละ 1 อัน</p>
     <form id="caseFormCreate" class="case-qr-new">
       <div class="field"><label for="caseFormCustomer">ชื่อบริษัท / หน่วยงาน * (เลือก หรือพิมพ์เอง)</label><input type="text" id="caseFormCustomer" list="caseFormCustomerList" maxlength="200" autocomplete="off" required><datalist id="caseFormCustomerList"></datalist></div>
+      <div class="field"><label for="caseFormProject">โครงการ / ซื้อขาย *</label><select id="caseFormProject"></select></div>
       <button class="btn" type="submit" id="caseFormCreateBtn">สร้าง QR</button>
     </form>
     <div id="caseFormShare" class="case-qr" style="display:none;">
       <canvas id="caseFormQr" role="img" aria-label="QR แจ้งปัญหา"></canvas>
       <div>
-        <b id="caseFormName"></b>
+        <div><b id="caseFormName"></b><div class="cell-sub" id="caseFormJob"></div></div>
         <p id="caseFormClosed" style="color:var(--danger-ink);">QR นี้ปิดใช้งานอยู่ ลูกค้าจะส่งเรื่องไม่ได้</p>
         <div class="field"><label for="caseFormLink">ลิงก์</label><input type="text" id="caseFormLink" readonly></div>
         <button class="btn" type="button" id="caseFormCopyBtn">คัดลอกลิงก์</button>
@@ -2202,7 +2214,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.30.2';
+const APP_VERSION = '1.31.0';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -2574,7 +2586,9 @@ const I18N_EN = {
   'รอตรวจสอบ':'Waiting for review', 'เรื่องที่ลูกค้าส่งผ่านแบบฟอร์ม เมื่อกดรับเป็นเคสแล้ว SLA จึงเริ่มนับ':'Sent by customers through the form. The SLA starts once accepted as a case.',
   'ส่งเมื่อ':'Sent', 'ผู้แจ้ง':'Reported by', 'รหัสอ้างอิง':'Reference', 'รับเป็นเคส':'Accept as case', 'ไม่รับ':'Reject', 'แบบฟอร์มลูกค้า':'Customer form',
   'QR แจ้งปัญหา':'Report QR', 'QR แจ้งปัญหาของลูกค้า':'Customer report QR codes', 'ลิงก์':'Link', 'คัดลอกลิงก์':'Copy link', 'ดาวน์โหลด QR':'Download QR', 'สร้าง QR':'Create QR', 'ดู QR':'Show QR',
-  'ลูกค้าแต่ละเจ้ามี QR ของตัวเอง ใช้ได้ตลอด ชื่อลูกค้าถูกล็อกไว้กับ QR':'Each customer has a permanent QR of their own, with the customer name locked to it',
+  'QR ใช้ได้ตลอด ชื่อลูกค้าและโครงการถูกล็อกไว้กับ QR ลูกค้าที่มีหลายงานใช้ QR แยกงานละ 1 อัน':'A QR is permanent, with the customer and the job locked to it. A customer with several jobs has one QR per job',
+  'โครงการ / ซื้อขาย *':'Project / sale *', 'รหัสอ้างอิงลูกค้า':'Customer reference', 'เบอร์มือถือ':'Mobile number', 'ประเภท *':'Type *', 'Serial Number (ถ้ามี)':'Serial number (if any)', 'อุปกรณ์ (ถ้ามี)':'Equipment (if any)', 'เช่น PC Asus AE4123':'e.g. PC Asus AE4123', '— เลือก —':'— Choose —',
+  '— เลือกลูกค้าก่อน —':'— Pick the customer first —', '— เลือกโครงการ / ซื้อขาย —':'— Pick a project / sale —', '— ลูกค้านี้ยังไม่มีโครงการ —':'— This customer has no jobs yet —', 'ยังไม่ผูกโครงการ':'No job linked',
   'ชื่อบริษัท / หน่วยงาน * (เลือก หรือพิมพ์เอง)':'Company / organisation * (pick or type)', 'QR นี้ปิดใช้งานอยู่ ลูกค้าจะส่งเรื่องไม่ได้':'This QR is switched off, the customer cannot send anything',
   'ล้างเรื่องค้าง':'Clear waiting', 'แสดง 100 เรื่องแรก อาจมีเรื่องอื่นที่ยังไม่แสดง ถ้าเป็นเรื่องก่อกวน ให้ admin ปิด QR นั้นแล้วกดล้างเรื่องค้าง':'Showing the first 100, there may be more. If this is junk, an admin should switch that QR off and clear its waiting reports.',
   'ใช้งานอยู่':'Active', 'ปิดใช้งาน':'Switched off', 'ปิด QR':'Switch off', 'เปิด QR':'Switch on', 'ยังไม่มี QR':'No QR codes yet', 'โหลดรายการ QR ไม่สำเร็จ':'Could not load the QR codes',
@@ -4376,6 +4390,7 @@ $('projectForm').addEventListener('submit', async e => {
         `จาก ${docNo} ${doc.name} · ${eff.qty > 0 ? 'ตัด ' + eff.qty : eff.qty < 0 ? 'คืน ' + (-eff.qty) : ''} ชิ้น`));
       editingOrigItems = items.map(r => ({ ...r }));
       setSync('ok');
+      syncJobSerials(ref.id, items);
       closeModal('projectModal');
       toast('บันทึกรายการแล้ว' + (docNo ? ' · ' + docNo : ''));
       if (isNew){ if (sale) openPhotosPage(ref.id); else openActionPlan(ref.id); }
@@ -6311,7 +6326,7 @@ const EXPORTS = {
   serviceWarehouse: () => (lastList.serviceWarehouse || []).map(s => ({ 'Part': s.part || '', 'ซัพพลายเออร์': s.brand || '', 'ประเภทงาน': s.type || '', 'ชื่อบริการ': s.name || '', 'หมายเหตุ': s.note || '' })),
   customers: () => (lastList.customers || []).map(c => ({ 'ชื่อลูกค้า': c.name || '', 'ประเภท': CUSTOMER_TYPES[c.type] || CUSTOMER_TYPES.private, 'เลขที่ผู้เสียภาษี': c.type === 'gov' ? '' : (c.taxId || ''), 'ที่อยู่': c.address || '',
     'ผู้ติดต่อ': c.contactName || '', 'เบอร์ติดต่อ': c.contactPhone || '', 'จำนวนรายการ': projectCountForCustomer(c) })),
-  cases: () => (lastList.cases || []).map(c => { const s = caseSla(c); return { 'เลขที่เคส': c.docNo || '', 'เรื่อง': c.name || '', 'ลูกค้า': c.customerName || '', 'ผู้ติดต่อ': c.contact || '', 'โครงการ/ซื้อขาย': c.projectLabel || '', 'อุปกรณ์': c.equipLabel || '',
+  cases: () => (lastList.cases || []).map(c => { const s = caseSla(c); return { 'เลขที่เคส': c.docNo || '', 'เรื่อง': c.name || '', 'ลูกค้า': c.customerName || '', 'ผู้ติดต่อ': c.contact || '', 'เบอร์มือถือ': c.phone || '', 'ประเภท': c.kind || '', 'โครงการ/ซื้อขาย': c.projectLabel || '', 'อุปกรณ์': caseEquipParts(c).name, 'Serial Number': caseEquipParts(c).serial,
     'ช่องทาง': c.channel || '', 'รายละเอียด': c.detail || '', 'ผู้รับผิดชอบ': c.assigneeName || '', 'สถานะ': (CASE_STATUS[c.status] || CASE_STATUS.new)[0], 'วันที่เปิด': excelDate(c.openDate), 'กำหนดเสร็จ': excelDate(s.due),
     'วันที่ปิด': excelDate(c.closedDate), 'SLA': s.text, 'สาเหตุ': c.cause || '', 'วิธีแก้ไข': c.solution || '', 'ผู้เปิดเคส': c.createdByName || '' }; })
 };
@@ -7100,7 +7115,7 @@ function renderCases(){
     + card('soon', '', 'ใกล้ครบกำหนด', 'เหลือไม่เกิน 2 วันทำการ', n.soon ? 'var(--sun-ink)' : '') + card('late', '', 'เกินกำหนด', 'เกิน 7 วันทำการ', n.late ? 'var(--danger-ink)' : '');
   const rows = base
     .filter(({ c, sla }) => st === 'all' || (st === 'open' ? c.status !== 'closed' : c.status === st || sla.state === st))
-    .filter(({ c }) => !q || [c.docNo, c.name, c.customerName, c.contact, c.equipLabel, c.projectLabel, c.assigneeName, c.detail, c.cause, c.solution].some(v => (v || '').toLowerCase().includes(q)))
+    .filter(({ c }) => !q || [c.docNo, c.name, c.customerName, c.contact, c.phone, c.kind, c.equipLabel, c.projectLabel, c.assigneeName, c.detail, c.cause, c.solution].some(v => (v || '').toLowerCase().includes(q)))
     .sort((a, b) => (a.c.status === 'closed') - (b.c.status === 'closed')
       || (a.c.status === 'closed' ? (b.c.closedAt || '').localeCompare(a.c.closedAt || '') : a.sla.due.localeCompare(b.sla.due))
       || (a.c.docNo || '').localeCompare(b.c.docNo || ''));
@@ -7118,7 +7133,7 @@ function renderCases(){
     : rows.length ? view.map(({ c, sla }) => `
     <tr class="job-row" tabindex="0" onclick="openCaseView('${c.id}')" title="กดเพื่อดูรายละเอียดเคส">
       <td><span class="docno">${escapeHtml(c.docNo || '-')}</span></td>
-      <td><b>${escapeHtml(c.name)}</b></td>
+      <td><b>${escapeHtml(c.name)}</b>${c.kind ? `<div class="cell-sub">${escapeHtml(c.kind)}</div>` : ''}</td>
       <td>${escapeHtml(c.customerName || '-')}</td>
       <td>${escapeHtml(c.assigneeName || '-')}</td>
       <td>${caseStatusBadge(c)}</td>
@@ -7148,24 +7163,64 @@ function fillCaseProjects(selected){
   const list = getVisibleProjects().filter(p => !cus || p.customerId === cus.id).sort((a, b) => (b.docNo || '').localeCompare(a.docNo || ''));
   let html = `<option value="">— ไม่ระบุ —</option>` + list.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(caseProjectLabel(p))}</option>`).join('');
   // the case may point at a job this person can't see (somebody else's): keep it instead of silently dropping the link on save
-  if (selected && cur && cur.projectId === selected && !list.some(p => p.id === selected)) html += `<option value="${escapeHtml(selected)}">${escapeHtml(cur.projectLabel || '-')}</option>`;
+  const from = cur && cur.projectId === selected ? cur : acceptingRequest && acceptingRequest.projectId === selected ? acceptingRequest : null;
+  if (selected && from && !list.some(p => p.id === selected)) html += `<option value="${escapeHtml(selected)}">${escapeHtml(from.projectLabel || '-')}</option>`;
   $('caseProject').innerHTML = html;
   $('caseProject').value = selected || '';
   if ($('caseProject').selectedIndex < 0) $('caseProject').value = '';
 }
-function fillCaseEquip(selected){
-  const p = data.projects.find(x => x.id === $('caseProject').value), cur = data.cases.find(c => c.id === editingCaseId);
-  const opts = p ? equipmentOptionsFor(p) : [];
-  if (selected && cur && cur.projectId === $('caseProject').value && cur.equipKey === selected && !opts.some(o => o.value === selected)) opts.push({ value: selected, label: cur.equipLabel || '-' });
-  $('caseEquip').innerHTML = `<option value="">— ไม่ระบุ —</option>` + opts.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
-  $('caseEquip').value = selected || '';
-  if ($('caseEquip').selectedIndex < 0) $('caseEquip').value = '';
-  $('caseEquip').disabled = !opts.length;
+/* Equipment on a case: a serial number and a name, both free text; when they match a line of the linked job, equipKey points at it. Stored for display as one
+   equipLabel "name — SN serial", the way every case before 1.31 has it (those have no `serial` of their own). */
+const caseEquipLabel = (name, serial) => [name, serial && 'SN ' + serial].filter(Boolean).join(' — ');
+function caseEquipParts(c){
+  const label = c.equipLabel || '', serial = c.serial || (label.match(/ — SN (.+)$/) || [])[1] || '';
+  return { serial, name: !serial ? label : label === 'SN ' + serial ? '' : label.replace(' — SN ' + serial, '') };
+}
+// "type brand name part", leaving out whatever another part already says
+const jobItemName = it => [it.type, it.brand, it.name, it.part].map(v => String(v || '').trim())
+  .filter((v, i, a) => v && !a.some((o, j) => j !== i && o.toLowerCase().includes(v.toLowerCase()) && (o.length > v.length || j < i))).join(' ').slice(0, 200);
+const jobEquipment = items => (items || []).filter(it => (it.kind || 'good') !== 'service' && jobItemName(it))
+  .flatMap(it => { const sns = (it.serials || []).filter(Boolean); return (sns.length ? sns : ['']).map(sn => ({ key: `${it.rid}::${sn}`, name: jobItemName(it), serial: String(sn) })); });
+const caseSerialKey = v => String(v || '').normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');   // spaces, dashes and case don't matter; same in report.html
+let caseEquipFilled = false;   // the name came from the serial, so it goes when the serial does
+const caseJob = () => data.projects.find(x => x.id === $('caseProject').value);
+function caseEquipMatch(){
+  const p = caseJob(), k = caseSerialKey($('caseSerial').value), name = $('caseEquip').value.trim().toLowerCase(), list = p ? jobEquipment(p.items) : [];
+  return k ? list.find(x => caseSerialKey(x.serial) === k) : list.find(x => !x.serial && x.name.toLowerCase() === name);
+}
+function fillCaseEquip(){
+  const p = caseJob(), cur = data.cases.find(c => c.id === editingCaseId), list = p ? jobEquipment(p.items) : [];
+  $('caseSerialList').innerHTML = list.filter(x => x.serial).map(x => `<option value="${escapeHtml(x.serial)}">${escapeHtml(x.name)}</option>`).join('');
+  $('caseEquipList').innerHTML = [...new Set(list.map(x => x.name))].map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
   caseWarrantyExpiry = p ? projectWarranty(p).expiry : (cur && cur.projectId && cur.projectId === $('caseProject').value ? cur.warrantyExpiry || '' : '');
   $('caseWarranty').style.display = $('caseProject').value ? '' : 'none';
-  $('caseWarranty').innerHTML = caseWarrantyHtml(caseWarrantyExpiry);
+  $('caseWarranty').innerHTML = caseWarrantyHtml(caseWarrantyExpiry, $('caseProject').value);
 }
-function caseWarrantyHtml(expiry){ return warrantyBadge(warrantyStatus(expiry, expiry ? 1 : 0)) + (expiry ? ` <span class="cell-sub">${tl('ถึง', 'until')} ${fmtDate(expiry)}</span>` : ''); }
+// A serial finds its equipment: in the chosen job, or with no job chosen in any job of the chosen customer (or of anybody), which then gets chosen too.
+function findCaseSerial(done){
+  const k = caseSerialKey($('caseSerial').value);
+  let hit = k ? caseEquipMatch() : null;
+  if (done && k && !hit && !$('caseProject').value && !$('caseProject').disabled){   // only once it is typed in full: SN-1 is also the start of SN-10
+    const cus = caseCustomerMatch(), typed = $('caseCustomer').value.trim();
+    const p = getVisibleProjects().find(x => (cus ? x.customerId === cus.id : !typed) && jobEquipment(x.items).some(e => caseSerialKey(e.serial) === k));
+    if (p){
+      if (!typed){ $('caseCustomer').value = p.customerName || ''; fillCaseContact(); }
+      fillCaseProjects(p.id); fillCaseEquip(); hit = caseEquipMatch();
+    }
+  }
+  if (hit){ $('caseEquip').value = hit.name; caseEquipFilled = true; }
+  else if (caseEquipFilled){ $('caseEquip').value = ''; caseEquipFilled = false; }
+  const msg = hit ? tl('พบอุปกรณ์จาก Serial แล้ว', 'Equipment found from the serial') : k && done ? tl('ไม่พบ Serial นี้ในงาน กรอกชื่ออุปกรณ์เองได้', 'This serial is not in the job, type the equipment yourself') : '';
+  $('caseSerialHint').textContent = msg; $('caseSerialHint').style.display = msg ? '' : 'none';
+}
+function fillCaseContact(){
+  const cus = caseCustomerMatch();
+  if (!cus || $('caseContact').readOnly || $('caseContact').value.trim() || $('casePhone').value.trim()) return;
+  $('caseContact').value = cus.contactName || ''; $('casePhone').value = cus.contactPhone || '';
+}
+function caseWarrantyHtml(expiry, jobId){
+  if (!expiry && jobId && !data.projects.some(p => p.id === jobId)) return `<span class="cell-sub">${tl('ไม่ทราบ (งานนี้เป็นของผู้ใช้อื่น)', 'Unknown (somebody else\'s job)')}</span>`;
+  return warrantyBadge(warrantyStatus(expiry, expiry ? 1 : 0)) + (expiry ? ` <span class="cell-sub">${tl('ถึง', 'until')} ${fmtDate(expiry)}</span>` : ''); }
 function openCaseForm(id, req){
   const c = id ? data.cases.find(x => x.id === id) : null;
   if (id && (!c || !canEditCase(c))) return;
@@ -7174,11 +7229,13 @@ function openCaseForm(id, req){
   $('caseModalTitle').textContent = c ? 'แก้ไขเคส' : 'เปิดเคสใหม่';
   $('caseName').value = c ? c.name || '' : '';
   $('caseCustomer').value = c ? c.customerName || '' : '';
-  $('caseContact').value = c ? c.contact || '' : '';
+  $('caseContact').value = c ? c.contact || '' : ''; $('casePhone').value = c ? c.phone || '' : ''; $('caseKind').value = c ? c.kind || '' : req ? req.kind || '' : '';
+  const eq = c ? caseEquipParts(c) : { serial: req && req.serial || '', name: req && req.equip || '' };
+  $('caseSerial').value = eq.serial; $('caseEquip').value = eq.name; caseEquipFilled = false;
   $('caseDetail').value = c ? c.detail || '' : '';
   if (req){
-    $('caseName').value = req.name || ''; $('caseCustomer').value = req.customerName || ''; $('caseContact').value = [req.contactName, req.phone].filter(Boolean).join(' ');
-    $('caseDetail').value = [req.detail, req.equip && 'อุปกรณ์ / Serial: ' + req.equip, 'รหัสอ้างอิงลูกค้า: ' + (req.ref || '-')].filter(Boolean).join('\n');
+    $('caseName').value = req.name || ''; $('caseCustomer').value = req.customerName || ''; $('caseContact').value = req.contactName || ''; $('casePhone').value = req.phone || '';
+    $('caseDetail').value = req.detail || '';
   }
   $('caseCustomerList').innerHTML = getVisibleCustomers().slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(x => `<option value="${escapeHtml(x.name || '')}"></option>`).join('');
   $('caseChannel').innerHTML = CASE_CHANNELS.map(v => `<option value="${v}">${v}</option>`).join('');
@@ -7187,60 +7244,92 @@ function openCaseForm(id, req){
   if (c && c.assigneeUid && !team.some(m => m.id === c.assigneeUid)) team.push({ id: c.assigneeUid, name: c.assigneeName || '-' });
   $('caseAssignee').innerHTML = team.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
   $('caseAssignee').value = c ? c.assigneeUid : currentUserUid;
-  fillCaseProjects(c ? c.projectId : '');
-  fillCaseEquip(c ? c.equipKey : '');
+  // What a customer's report (and its QR) said can't be changed, by anybody: see pmCaseStaysLocked in firestore.rules
+  const locked = !!(req || (c && c.requestId)), jobLocked = !!(req ? req.projectId : c && c.qrProjectId);
+  ['caseCustomer', 'caseContact', 'casePhone'].forEach(k => { $(k).readOnly = locked; });
+  $('caseChannel').disabled = locked; $('caseProject').disabled = jobLocked;
+  $('caseLockNote').style.display = locked ? '' : 'none';
+  $('caseLockNote').textContent = jobLocked ? tl('ลูกค้า โครงการ ผู้ติดต่อ เบอร์มือถือ และช่องทางที่แจ้ง มาจาก QR ของลูกค้า แก้ไขไม่ได้', 'Customer, job, contact, mobile number and channel come from the customer\'s QR and can\'t be changed')
+    : tl('ลูกค้า ผู้ติดต่อ เบอร์มือถือ และช่องทางที่แจ้ง มาจาก QR ของลูกค้า แก้ไขไม่ได้', 'Customer, contact, mobile number and channel come from the customer\'s QR and can\'t be changed');
+  $('caseRef').value = req ? req.ref || '' : c ? c.docNo || '' : newCaseRef();
+  fillCaseProjects(c ? c.projectId : req ? req.projectId || '' : '');
+  fillCaseEquip();
+  $('caseSerialHint').style.display = 'none';
+  if (req && req.serial) findCaseSerial(true);
   $('caseDueHint').textContent = fmtDate(addWorkdays(c ? c.openDate : todayStr(), CASE_SLA_DAYS));
   $('caseSaveBtn').textContent = c ? 'บันทึก' : 'เปิดเคส';
   openModal('caseModal');
 }
 $('casesCreateBtn').addEventListener('click', () => openCaseForm(null));
 $('caseCancelBtn').addEventListener('click', () => closeModal('caseModal'));
+function dropFoundEquip(){   // it belonged to the job that was linked before
+  if (!caseEquipFilled) return;
+  $('caseSerial').value = ''; $('caseEquip').value = ''; caseEquipFilled = false; $('caseSerialHint').style.display = 'none';
+}
 $('caseCustomer').addEventListener('input', () => {
-  const cus = caseCustomerMatch();
-  if (cus && !$('caseContact').value.trim()) $('caseContact').value = [cus.contactName, cus.contactPhone].filter(Boolean).join(' ');
-  fillCaseProjects($('caseProject').value); fillCaseEquip($('caseEquip').value);
+  const was = $('caseProject').value;
+  fillCaseContact(); fillCaseProjects(was);
+  if (was && !$('caseProject').value) dropFoundEquip();
+  fillCaseEquip();
 });
 $('caseProject').addEventListener('change', () => {
-  const p = data.projects.find(x => x.id === $('caseProject').value);
-  if (p && !$('caseCustomer').value.trim()) $('caseCustomer').value = p.customerName || '';
-  fillCaseEquip('');
+  const p = caseJob();
+  if (p && !$('caseCustomer').value.trim()){ $('caseCustomer').value = p.customerName || ''; fillCaseContact(); }
+  dropFoundEquip();
+  fillCaseEquip(); findCaseSerial(true);
 });
-// Same shape as commitProject(): the number comes from pm_counters in a transaction, or "highest visible + 1" if that rule isn't published.
-// With `req` the customer's submission is marked accepted in the same transaction, so two people can't both turn it into a case.
-async function commitNewCase(ref, doc, req){
-  const key = 'CS' + ymdCompact(new Date());
-  const localMax = data.cases.reduce((m, c) => {
-    const n = (c.docNo || '').startsWith(key + '-') ? parseInt(c.docNo.slice(key.length + 1), 10) || 0 : 0;
-    return n <= 9999 ? Math.max(m, n) : m;   // an absurd number must not push every later one past what the rules accept
-  }, 0);
-  const run = useCounter => db.runTransaction(async tx => {
-    const cref = db.collection(COL.counters).doc(key);
-    const snap = useCounter ? await tx.get(cref) : null;
-    const rref = req ? db.collection(COL.caseRequests).doc(req.id) : null, rsnap = req ? await tx.get(rref) : null;
-    if (req && (!rsnap.exists || rsnap.data().status !== 'new')) throw caseRequestTaken();
-    const n = Math.max(localMax, snap && snap.exists ? Number(snap.data().n) || 0 : 0) + 1;
-    const docNo = `${key}-${fmtDocSeq(n)}`;
-    if (useCounter) tx.set(cref, { n });
-    tx.set(ref, { ...doc, docNo });
-    if (req) tx.update(rref, caseRequestPatch('accepted', { caseId: ref.id }));
-    return docNo;
-  });
-  try{ return await run(true); }
-  catch(err){ if (err && err.code === 'permission-denied') return await run(false); throw err; }
+$('caseSerial').addEventListener('input', () => findCaseSerial(false));
+$('caseSerial').addEventListener('change', () => findCaseSerial(true));
+$('caseEquip').addEventListener('input', () => { caseEquipFilled = false; });
+// A case's number is a random reference code like K7MP-4X: the customer's own `ref` when it comes from a report, otherwise drawn here (cases before 1.31 have
+// CSyyyymmdd-NNN). The transaction reserves it as pm_counters/<code> { n:1 }; the rules only let a counter grow, so a code can never be used twice.
+// A report is marked accepted in the same transaction, so two people can't both turn it into a case.
+function newCaseRef(){   // no 0/O/1/I/L: it gets read out over the phone; same shape as newRef() in report.html
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = Array.from(crypto.getRandomValues(new Uint32Array(6)), v => A[v % A.length]).join('');
+  return s.slice(0, 4) + '-' + s.slice(4);
+}
+async function commitNewCase(ref, doc, req, code){
+  for (let tries = 0; ; tries++){
+    const docNo = req ? req.ref : code;
+    try{
+      await db.runTransaction(async tx => {
+        const cref = db.collection(COL.counters).doc(docNo), used = (await tx.get(cref)).exists;
+        const rref = req ? db.collection(COL.caseRequests).doc(req.id) : null, rsnap = req ? await tx.get(rref) : null;
+        if (req && (!rsnap.exists || rsnap.data().status !== 'new')) throw caseRequestTaken();
+        if (used) throw Object.assign(new Error('ref used'), { code: 'ref-used' });
+        tx.set(cref, { n: 1 });
+        tx.set(ref, { ...doc, docNo });
+        if (req) tx.update(rref, caseRequestPatch('accepted', { caseId: ref.id }));
+      });
+      return docNo;
+    }catch(err){ if (req || tries >= 4 || !err || err.code !== 'ref-used') throw err; code = newCaseRef(); }
+  }
 }
 $('caseForm').addEventListener('submit', async e => {
   e.preventDefault();
   const cur = editingCaseId ? data.cases.find(c => c.id === editingCaseId) : null;
   if (editingCaseId && (!cur || !canEditCase(cur))){ toast('เคสนี้ถูกปิดหรือลบไปแล้ว'); closeModal('caseModal'); return; }
-  const cus = caseCustomerMatch(), pid = $('caseProject').value, eq = $('caseEquip'), asg = $('caseAssignee'), pr = data.projects.find(p => p.id === pid);
+  const req = cur ? null : acceptingRequest, cus = caseCustomerMatch(), pid = $('caseProject').value, asg = $('caseAssignee'), pr = data.projects.find(p => p.id === pid);
+  const hit = caseEquipMatch(), equipLabel = caseEquipLabel($('caseEquip').value.trim(), hit && hit.serial || $('caseSerial').value.trim());
   const doc = {
-    name: $('caseName').value.trim(), customerName: $('caseCustomer').value.trim(), contact: $('caseContact').value.trim(), detail: $('caseDetail').value.trim(),
+    name: $('caseName').value.trim(), customerName: $('caseCustomer').value.trim(), contact: $('caseContact').value.trim(), phone: $('casePhone').value.trim(), kind: $('caseKind').value, detail: $('caseDetail').value.trim(),
     customerId: cus ? cus.id : (cur && cur.customerName === $('caseCustomer').value.trim() ? cur.customerId || '' : ''),
     projectId: pid, projectLabel: !pid ? '' : pr ? caseProjectLabel(pr) : (cur && cur.projectLabel) || '',
-    equipKey: eq.value, equipLabel: eq.value ? eq.options[eq.selectedIndex].text : '', warrantyExpiry: pid ? caseWarrantyExpiry || '' : '',
+    // no match (a job this person can't see, or a name in the older format): keep the link as long as the equipment wasn't changed
+    equipKey: hit ? hit.key : cur && pid && cur.projectId === pid && cur.equipLabel === equipLabel ? cur.equipKey || '' : '', equipLabel, serial: hit && hit.serial || $('caseSerial').value.trim(), warrantyExpiry: pid ? caseWarrantyExpiry || '' : '',
     channel: $('caseChannel').value, assigneeUid: asg.value, assigneeName: asg.selectedIndex >= 0 ? asg.options[asg.selectedIndex].text : ''
   };
-  if (!doc.name || !doc.customerName || !doc.detail || !doc.assigneeUid){ toast('กรุณากรอกช่องที่มี * ให้ครบ'); return; }
+  if (req){   // word for word what the customer sent: the rules compare them
+    Object.assign(doc, { customerName: req.customerName || '', contact: req.contactName || '', phone: req.phone || '', requestId: req.id, qrProjectId: req.projectId || '' });
+    if (req.projectId) doc.projectLabel = req.projectLabel || '';   // also for somebody who can't see that job
+    if (!doc.customerId && pr) doc.customerId = pr.customerId || '';
+  } else if (cur && cur.requestId){
+    ['contact', 'phone', 'channel'].forEach(k => delete doc[k]);
+    doc.customerId = cur.customerId || doc.customerId;
+    doc.customerName = cur.customerName;
+    if (cur.qrProjectId){ doc.projectId = cur.projectId; doc.projectLabel = cur.projectLabel || ''; }
+  }
+  if (!doc.name || !doc.customerName || !doc.detail || !doc.assigneeUid || !doc.kind){ toast('กรุณากรอกช่องที่มี * ให้ครบ'); return; }
   const now = new Date().toISOString();
   $('caseSaveBtn').disabled = true;
   setSync('saving');
@@ -7253,7 +7342,7 @@ $('caseForm').addEventListener('submit', async e => {
       logAudit('แก้ไขเคสบริการ', cur.docNo || doc.name, doc.name);
       toast('บันทึกเคสแล้ว');
     } else {
-      const docNo = await commitNewCase(db.collection(COL.cases).doc(), { ...doc, status:'new', openDate: todayStr(), createdBy: currentUserUid, createdByName: myDisplayName(), createdAt: now, updatedAt: now }, acceptingRequest);
+      const docNo = await commitNewCase(db.collection(COL.cases).doc(), { ...doc, status:'new', openDate: todayStr(), createdBy: currentUserUid, createdByName: myDisplayName(), createdAt: now, updatedAt: now }, req, $('caseRef').value);
       logAudit('เปิดเคสบริการ', docNo, `${doc.name} · ลูกค้า ${doc.customerName} · ผู้รับผิดชอบ ${doc.assigneeName}`);
       toast('เปิดเคสแล้ว · ' + docNo);
     }
@@ -7303,9 +7392,9 @@ function renderCaseView(){
   const order = ['new', 'doing', 'closed'], at = order.indexOf(c.status);
   $('cvSteps').innerHTML = order.map((k, i) => `<span class="badge ${i < at || (closed && i === at) ? 'ok' : i === at ? CASE_STATUS[k][1] : 'none'}"><span>${i + 1}. </span><span>${CASE_STATUS[k][0]}</span></span>`).join('');
   const row = (label, html) => `<div class="case-info-row"><span class="cell-sub">${label}</span><div>${html}</div></div>`;
-  $('cvInfo').innerHTML = row('ลูกค้า', escapeHtml(c.customerName || '-')) + (c.contact ? row('ผู้ติดต่อ', escapeHtml(c.contact)) : '')
+  $('cvInfo').innerHTML = row('ลูกค้า', escapeHtml(c.customerName || '-')) + (c.contact ? row('ผู้ติดต่อ', escapeHtml(c.contact)) : '') + (c.phone ? row('เบอร์มือถือ', escapeHtml(c.phone)) : '') + (c.kind ? row('ประเภท', escapeHtml(c.kind)) : '')
     + (c.projectId ? row('โครงการ / ซื้อขาย', escapeHtml(c.projectLabel || '-')) : '') + (c.equipLabel ? row('อุปกรณ์', escapeHtml(c.equipLabel)) : '')
-    + (c.projectId ? row('การรับประกัน', caseWarrantyHtml(c.warrantyExpiry || '')) : '')
+    + (c.projectId ? row('การรับประกัน', caseWarrantyHtml(c.warrantyExpiry || '', c.projectId)) : '')
     + row('ผู้รับผิดชอบ', escapeHtml(c.assigneeName || '-')) + row('ช่องทางที่แจ้ง', `<span>${escapeHtml(c.channel || '-')}</span>`) + row('กำหนดเสร็จ', fmtDate(caseDue(c)))
     + row('รายละเอียดปัญหา', `<div class="case-text">${escapeHtml(c.detail || '-')}</div>`)
     + (closed ? row('สาเหตุ', `<div class="case-text">${escapeHtml(c.cause || '-')}</div>`) + row('วิธีแก้ไข', `<div class="case-text">${escapeHtml(c.solution || '-')}</div>`) : '');
@@ -7465,8 +7554,8 @@ function renderCaseRequests(){
   $('caseRequestBody').innerHTML = rows.map(r => `
     <tr>
       <td style="white-space:nowrap;">${caseWhen(r.at)}</td>
-      <td class="case-req-text"><b>${escapeHtml(r.name || '-')}</b><div class="cell-sub">${escapeHtml(r.detail || '')}</div>${r.equip ? `<div class="cell-sub">${tl('อุปกรณ์', 'Equipment')}: ${escapeHtml(r.equip)}</div>` : ''}</td>
-      <td class="case-req-text">${escapeHtml(r.customerName || '-')}<div class="cell-sub">${escapeHtml([r.contactName, r.phone].filter(Boolean).join(' '))}</div></td>
+      <td class="case-req-text"><b>${escapeHtml(r.name || '-')}</b><div class="cell-sub">${escapeHtml(r.detail || '')}</div>${r.equip || r.serial ? `<div class="cell-sub">${tl('อุปกรณ์', 'Equipment')}: ${escapeHtml(caseEquipLabel(r.equip || '', r.serial || ''))}</div>` : ''}${r.kind ? `<div class="cell-sub">${tl('ประเภท', 'Type')}: ${escapeHtml(r.kind)}</div>` : ''}</td>
+      <td class="case-req-text">${escapeHtml(r.customerName || '-')}${r.projectLabel ? `<div class="cell-sub">${escapeHtml(r.projectLabel)}</div>` : ''}<div class="cell-sub">${escapeHtml([r.contactName, r.phone].filter(Boolean).join(' '))}</div></td>
       <td><span class="docno">${escapeHtml(r.ref || '-')}</span></td>
       <td><div class="row-actions"><button class="btn" type="button" data-req-accept="${r.id}">รับเป็นเคส</button><button class="btn outline" type="button" data-req-reject="${r.id}">ไม่รับ</button></div></td>
     </tr>`).join('');
@@ -7476,7 +7565,8 @@ $('caseRequestBody').addEventListener('click', e => {
   if (!b) return;
   const r = data.caseRequests.find(x => x.id === (b.dataset.reqAccept || b.dataset.reqReject));
   if (!r) return;
-  if (b.dataset.reqAccept) openCaseForm(null, r);
+  if (b.dataset.reqAccept && data.cases.some(c => c.docNo === r.ref)) toast(caseRefUsed(r.ref));   // a resend after a lost connection keeps its code
+  else if (b.dataset.reqAccept) openCaseForm(null, r);
   else confirmAction(`ไม่รับเรื่อง "${r.name || '-'}" ใช่หรือไม่? เรื่องนี้จะหายไปจากรายการ`, () => rejectCaseRequest(r), 'ไม่รับเรื่อง');
 });
 const caseRequestTaken = () => Object.assign(new Error('taken'), { code: 'request-taken' });
@@ -7493,7 +7583,9 @@ async function rejectCaseRequest(r){
     setSync('ok'); toast('ไม่รับเรื่องแล้ว');
   }catch(err){ caseRequestError(err); }
 }
+const caseRefUsed = code => `มีเคส ${code} อยู่แล้ว น่าจะเป็นเรื่องที่ลูกค้าส่งซ้ำ ให้กด "ไม่รับ"`;
 function caseRequestError(err){
+  if (err && err.code === 'ref-used'){ setSync('ok'); toast(caseRefUsed($('caseRef').value)); return; }
   if (err && err.code === 'request-taken'){ setSync('ok'); toast('เรื่องนี้มีคนจัดการไปแล้ว'); }
   else { setSync('error'); toast(caseSaveError(err)); }
 }
@@ -7571,7 +7663,8 @@ function drawQr(canvas, text, px){   // px per module; always black on white wit
   q.forEach((row, r) => row.forEach((on, c) => { if (on) ctx.fillRect((c + 4) * px, (r + 4) * px, px, px); }));
 }
 
-/* ---- "QR แจ้งปัญหา" window: one form per customer. pm_caseForms/<key> { customerName, open, createdAt }; the document id IS the secret key in the link.
+/* ---- "QR แจ้งปัญหา" window: one form per customer and job. pm_caseForms/<key> { customerName, projectId, projectLabel, open, createdAt } (no job on those made
+   before 1.31); the document id IS the secret key in the link.
    Read only when the window opens (no listener). The document is public to whoever holds the link, so nothing internal may be added to it. ---- */
 let caseForms = [];
 let caseFormShown = '';   // key of the QR on display
@@ -7580,27 +7673,53 @@ const newCaseFormKey = () => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkl
 async function loadCaseForms(){
   try{
     const s = await db.collection(COL.caseForms).get();
-    caseForms = s.docs.map(d => ({ id: d.id, customerName: String(d.data().customerName || '-'), open: d.data().open === true })).filter(f => isSafeId(f.id)).sort((a, b) => a.customerName.localeCompare(b.customerName));
+    caseForms = s.docs.map(d => ({ id: d.id, customerName: String(d.data().customerName || '-'), projectId: String(d.data().projectId || ''), projectLabel: String(d.data().projectLabel || ''), open: d.data().open === true })).filter(f => isSafeId(f.id)).sort((a, b) => a.customerName.localeCompare(b.customerName));
     renderCaseForms();
   }catch(err){ $('caseFormBody').innerHTML = `<tr><td colspan="3" class="empty-row">โหลดรายการ QR ไม่สำเร็จ</td></tr>`; toast(caseSaveError(err)); }
 }
 function renderCaseForms(){
   $('caseFormBody').innerHTML = caseForms.map(f => `<tr>
-      <td style="overflow-wrap:anywhere;">${escapeHtml(f.customerName)}</td>
+      <td style="overflow-wrap:anywhere;">${escapeHtml(f.customerName)}<div class="cell-sub">${f.projectLabel ? escapeHtml(f.projectLabel) : 'ยังไม่ผูกโครงการ'}</div></td>
       <td><span class="badge ${f.open ? 'ok' : 'ended'}">${f.open ? 'ใช้งานอยู่' : 'ปิดใช้งาน'}</span></td>
       <td><div class="row-actions"><button class="icon-btn" type="button" data-form-show="${f.id}">ดู QR</button>${currentUserRole === 'admin' ? `<button class="icon-btn" type="button" data-form-toggle="${f.id}">${f.open ? 'ปิด QR' : 'เปิด QR'}</button><button class="icon-btn delete-btn" type="button" data-form-clear="${f.id}">ล้างเรื่องค้าง</button>` : ''}</div></td>
     </tr>`).join('') || `<tr><td colspan="3" class="empty-row">ยังไม่มี QR</td></tr>`;
   const f = caseForms.find(x => x.id === caseFormShown);
   $('caseFormShare').style.display = f ? '' : 'none';
   if (!f) return;
-  $('caseFormName').textContent = f.customerName;
+  $('caseFormName').textContent = f.customerName; $('caseFormJob').textContent = f.projectLabel || 'ยังไม่ผูกโครงการ';
   $('caseFormClosed').style.display = f.open ? 'none' : '';
   $('caseFormLink').value = caseFormLink(f.id);
   drawQr($('caseFormQr'), caseFormLink(f.id), 6);
 }
-function showCaseForm(key){ caseFormShown = key; renderCaseForms(); document.querySelector('#caseFormModal .modal').scrollTop = 0; }
+function showCaseForm(key){
+  caseFormShown = key; renderCaseForms(); document.querySelector('#caseFormModal .modal').scrollTop = 0;
+  const f = caseForms.find(x => x.id === key), p = f && f.projectId && data.projects.find(x => x.id === f.projectId);
+  if (p) syncFormSerials(f.id, p.items).catch(serialSyncFailed);   // also catches up after a sync that failed when the job was saved
+}
+/* Serial lookup for the customer: pm_caseForms/<key>/serials/<SHA-256 of caseSerialKey()> { equip }. Kept equal to the job's equipment whenever the job is saved. */
+const serialHash = async sn => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(caseSerialKey(sn))))].map(b => b.toString(16).padStart(2, '0')).join('');
+const serialSyncFailed = () => toast('อัปเดต Serial ของ QR ไม่สำเร็จ กรุณาเปิด "ดู QR" ของงานนี้อีกครั้ง');
+async function syncFormSerials(formId, items){
+  const want = new Map(), col = db.collection(COL.caseForms).doc(formId).collection('serials');
+  for (const x of jobEquipment(items)) if (caseSerialKey(x.serial).length >= 3){ const id = await serialHash(x.serial); if (!want.has(id)) want.set(id, x.name); }   // the same serial twice: the first, as caseEquipMatch() does
+  const have = new Map((await col.get()).docs.map(d => [d.id, d.data().equip]));
+  const todo = [...[...want].filter(([id, equip]) => have.get(id) !== equip).map(([id, equip]) => b => b.set(col.doc(id), { equip })), ...[...have.keys()].filter(id => !want.has(id)).map(id => b => b.delete(col.doc(id)))];
+  for (let i = 0; i < todo.length; i += 400){ const batch = db.batch(); todo.slice(i, i + 400).forEach(f => f(batch)); await batch.commit(); }
+}
+async function syncJobSerials(projectId, items){
+  try{ for (const d of (await db.collection(COL.caseForms).where('projectId', '==', projectId).get()).docs) await syncFormSerials(d.id, items); }
+  catch(err){ serialSyncFailed(); }
+}
+function fillCaseFormProjects(){
+  const name = $('caseFormCustomer').value.trim().toLowerCase(), cus = getVisibleCustomers().find(c => (c.name || '').trim().toLowerCase() === name), sel = $('caseFormProject'), was = sel.value;
+  const list = !name ? [] : getVisibleProjects().filter(p => (cus && p.customerId === cus.id) || (p.customerName || '').trim().toLowerCase() === name).sort((a, b) => (b.docNo || '').localeCompare(a.docNo || ''));
+  sel.innerHTML = `<option value="">${!name ? '— เลือกลูกค้าก่อน —' : list.length ? '— เลือกโครงการ / ซื้อขาย —' : '— ลูกค้านี้ยังไม่มีโครงการ —'}</option>` + list.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(caseProjectLabel(p))}</option>`).join('');
+  sel.value = list.some(p => p.id === was) ? was : list.length === 1 ? list[0].id : '';
+  sel.disabled = !list.length;
+}
+$('caseFormCustomer').addEventListener('input', fillCaseFormProjects);
 $('casesQrBtn').addEventListener('click', () => {
-  caseForms = []; caseFormShown = ''; $('caseFormCustomer').value = ''; $('caseFormShare').style.display = 'none';
+  caseForms = []; caseFormShown = ''; $('caseFormCustomer').value = ''; fillCaseFormProjects(); $('caseFormShare').style.display = 'none';
   $('caseFormCustomerList').innerHTML = getVisibleCustomers().slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(x => `<option value="${escapeHtml(x.name || '')}"></option>`).join('');
   $('caseFormBody').innerHTML = `<tr><td colspan="3" class="empty-row">กำลังโหลด...</td></tr>`;
   openModal('caseFormModal'); loadCaseForms();
@@ -7610,17 +7729,20 @@ $('caseFormCreate').addEventListener('submit', async e => {
   e.preventDefault();
   const customerName = $('caseFormCustomer').value.trim();
   if (!customerName){ toast('กรุณากรอกชื่อบริษัท'); return; }
+  const p = data.projects.find(x => x.id === $('caseFormProject').value);
+  if (!p && !$('caseFormProject').disabled){ toast('กรุณาเลือกโครงการ / ซื้อขาย'); $('caseFormProject').focus(); return; }
+  const job = p ? { projectId: p.id, projectLabel: caseProjectLabel(p).slice(0, 300) } : {};
   $('caseFormCreateBtn').disabled = true;
   await loadCaseForms();   // somebody else may have just made one
-  const same = caseForms.find(f => f.open && f.customerName.trim().toLowerCase() === customerName.toLowerCase());
-  if (same){ showCaseForm(same.id); toast('ลูกค้านี้มี QR อยู่แล้ว'); }
+  const same = caseForms.find(f => f.open && f.projectId === (job.projectId || '') && f.customerName.trim().toLowerCase() === customerName.toLowerCase());
+  if (same){ showCaseForm(same.id); toast('งานนี้มี QR อยู่แล้ว'); }
   else {
     setSync('saving');
     try{
       const key = newCaseFormKey();
-      await db.collection(COL.caseForms).doc(key).set({ customerName, open: true, createdAt: new Date().toISOString() });
-      logAudit('สร้าง QR แจ้งปัญหา', customerName, ''); setSync('ok');
-      $('caseFormCustomer').value = ''; await loadCaseForms(); showCaseForm(key); toast('สร้าง QR แล้ว');
+      await db.collection(COL.caseForms).doc(key).set({ customerName, ...job, open: true, createdAt: new Date().toISOString() });
+      logAudit('สร้าง QR แจ้งปัญหา', customerName, job.projectLabel || ''); setSync('ok');
+      $('caseFormCustomer').value = ''; fillCaseFormProjects(); await loadCaseForms(); showCaseForm(key); toast('สร้าง QR แล้ว');
     }catch(err){ setSync('error'); toast(caseSaveError(err)); }
   }
   $('caseFormCreateBtn').disabled = false;
@@ -7661,12 +7783,12 @@ $('caseFormDownloadBtn').addEventListener('click', () => {   // print size, with
   if (!f) return;
   const qr = document.createElement('canvas'), out = document.createElement('canvas'), ctx = out.getContext('2d');
   drawQr(qr, caseFormLink(f.id), 24);
-  out.width = qr.width; out.height = qr.height + 190;
+  out.width = qr.width; out.height = qr.height + (f.projectLabel ? 260 : 190);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, out.width, out.height); ctx.drawImage(qr, 0, 0);
   ctx.fillStyle = '#000'; ctx.textAlign = 'center';
   const line = (text, size, y) => { do ctx.font = `700 ${size}px Chillax, RSU, sans-serif`; while (ctx.measureText(text).width > out.width - 100 && (size -= 2) > 20); ctx.fillText(text, out.width / 2, y, out.width - 60); };
-  line('สแกนเพื่อแจ้งปัญหา', 58, qr.height); line(f.customerName, 50, qr.height + 90);
-  out.toBlob(b => triggerDownload(b, `QR-${f.customerName.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.png`), 'image/png');
+  line('สแกนเพื่อแจ้งปัญหา', 58, qr.height); line(f.customerName, 50, qr.height + 90); if (f.projectLabel) line(f.projectLabel, 40, qr.height + 160);
+  out.toBlob(b => triggerDownload(b, `QR-${[f.customerName, f.projectLabel].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 100)}.png`), 'image/png');
 });
 
 function refreshCaseModals(){   // called on every live update

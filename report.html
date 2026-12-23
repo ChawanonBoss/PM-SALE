@@ -31,6 +31,15 @@
   button{ width:100%; font:inherit; font-weight:700; border:none; border-radius:16px; padding:14px; cursor:pointer; background:var(--accent); color:#fff; box-shadow:var(--out); }
   button.plain{ background:var(--paper); color:var(--ink); }
   button:disabled{ opacity:.6; cursor:default; }
+  fieldset{ border:none; padding:0; min-width:0; } legend{ font-size:15px; margin-bottom:5px; padding:0; }
+  .kind{ display:grid; grid-template-columns:1fr 1fr; gap:12px; border-radius:14px; }
+  .kind label{ position:relative; margin:0; } .kind input{ position:absolute; inset:0; opacity:0; height:100%; cursor:pointer; }
+  .kind span{ display:block; text-align:center; font-size:16px; padding:12px; border-radius:14px; box-shadow:var(--out); }
+  .kind input:checked + span{ background:var(--accent); color:#fff; font-weight:700; box-shadow:none; }
+  .kind input:focus-visible + span{ outline:2px solid var(--accent); outline-offset:2px; }
+  input[readonly]{ box-shadow:none; background:#E6E8EB; }
+  .hint{ font-size:14px; color:var(--soft); margin:6px 2px 0; } .hint.ok{ color:#4E5F43; font-weight:700; }
+  .who b + span{ display:block; margin-top:8px; }
   .note{ font-size:13.5px; color:var(--soft); margin:4px 0 14px; }
   .f .err{ margin:6px 2px 0; }
   [aria-invalid="true"]{ outline:2px solid var(--danger); }
@@ -51,12 +60,14 @@
     <h1>แจ้งปัญหาการใช้งาน</h1>
     <p class="sub">กรอกข้อมูลด้านล่าง ทีมงานจะติดต่อกลับ<br>ไม่ต้องสมัครสมาชิก</p>
     <form id="form" novalidate>
-      <div class="who">ในนาม<b id="customerName"></b></div>
+      <div class="who">ในนาม<b id="customerName"></b><span id="projectRow" hidden>โครงการ / ซื้อขาย<b id="projectLabel"></b></span></div>
       <div class="f"><label for="contactName">ชื่อผู้แจ้ง *</label><input id="contactName" maxlength="100" autocomplete="name" required aria-describedby="contactNameErr"><p class="err" id="contactNameErr" hidden></p></div>
-      <div class="f"><label for="phone">เบอร์โทรติดต่อกลับ *</label><input id="phone" type="tel" maxlength="40" autocomplete="tel" required aria-describedby="phoneErr"><p class="err" id="phoneErr" hidden></p></div>
+      <div class="f"><label for="phone">เบอร์มือถือ *</label><input id="phone" type="tel" maxlength="40" autocomplete="tel" required aria-describedby="phoneErr"><p class="err" id="phoneErr" hidden></p></div>
+      <fieldset class="f" id="kind" aria-describedby="kindErr"><legend>ประเภท *</legend><div class="kind"><label><input type="radio" name="kind" value="Hardware"><span>Hardware</span></label><label><input type="radio" name="kind" value="Software"><span>Software</span></label></div><p class="err" id="kindErr" hidden></p></fieldset>
+      <div class="f"><label for="serial">Serial Number (ถ้ามี)</label><input id="serial" maxlength="100" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ดูจากสติกเกอร์ที่ตัวเครื่อง" aria-describedby="serialHint"><p class="hint" id="serialHint" role="status"></p></div>
+      <div class="f"><label for="equip">อุปกรณ์ (ถ้ามี)</label><input id="equip" maxlength="200" placeholder="เช่น PC Asus AE4123"></div>
       <div class="f"><label for="name">เรื่องที่แจ้ง *</label><input id="name" maxlength="200" required aria-describedby="nameErr"><p class="err" id="nameErr" hidden></p></div>
       <div class="f"><label for="detail">รายละเอียด *</label><textarea id="detail" maxlength="3000" required aria-describedby="detailErr"></textarea><p class="err" id="detailErr" hidden></p></div>
-      <div class="f"><label for="equip">อุปกรณ์ / Serial (ถ้ามี)</label><input id="equip" maxlength="200" placeholder="เช่น ดูจากสติกเกอร์ที่ตัวเครื่อง"></div>
       <div class="trap" aria-hidden="true"><label for="website">website</label><input id="website" tabindex="-1" autocomplete="off"></div>
       <p class="note">ข้อมูลนี้ใช้เพื่อติดต่อและแก้ปัญหาที่แจ้งเท่านั้น</p>
       <p class="err" id="err" role="alert" hidden></p>
@@ -81,17 +92,18 @@
 // Same Firebase project as FIREBASE_CONFIG in index.html: change both together. The web API key is public by design; firestore.rules is what protects the data.
 const PROJECT_ID = 'pm-sale-d9f3d', API_KEY = 'AIzaSyDN_t0yYMsRzXdpM6MaOABp_t_uUmL5Q2k';
 const DOCS = `projects/${PROJECT_ID}/databases/(default)/documents`;
-const FIELDS = ['contactName', 'phone', 'name', 'detail', 'equip'], REQUIRED = FIELDS.slice(0, 4);
+const FIELDS = ['contactName', 'phone', 'kind', 'name', 'detail', 'serial', 'equip'], REQUIRED = FIELDS.slice(0, 5);
 const $ = id => document.getElementById(id);
 const pick = (chars, n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => chars[v % chars.length]).join('');
 const key = new URLSearchParams(location.hash.slice(1)).get('k') || '';
-let ref = '', customerName = '';
+let ref = '', customerName = '', projectId = '', projectLabel = '';
+const val = id => id === 'kind' ? (document.querySelector('input[name=kind]:checked') || { value: '' }).value : $(id).value.trim();
 const show = page => ['loadPage', 'formPage', 'donePage', 'badPage'].forEach(id => { $(id).hidden = id !== page; });
 const newRef = () => { const c = pick('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 6); return c.slice(0, 4) + '-' + c.slice(4); };   // no 0/O/1/I/L: it gets read out over the phone
 const fail = msg => { $('err').textContent = msg; $('err').hidden = false; };
-const ASK = { contactName: 'กรุณากรอกชื่อผู้แจ้ง', phone: 'กรุณากรอกเบอร์โทรติดต่อกลับ', name: 'กรุณากรอกเรื่องที่แจ้ง', detail: 'กรุณากรอกรายละเอียดของปัญหา' };
+const ASK = { contactName: 'กรุณากรอกชื่อผู้แจ้ง', phone: 'กรุณากรอกเบอร์มือถือ', kind: 'กรุณาเลือกประเภท', name: 'กรุณากรอกเรื่องที่แจ้ง', detail: 'กรุณากรอกรายละเอียดของปัญหา' };
 // what is wrong with one field ('' = fine), and showing it right under that field
-const problem = id => { const v = $(id).value.trim(); return !v ? ASK[id] : id === 'phone' && v.replace(/\D/g, '').length < 9 ? 'เบอร์โทรไม่ครบ กรุณาตรวจอีกครั้ง (อย่างน้อย 9 หลัก)' : ''; };
+const problem = id => { const v = val(id); return !v ? ASK[id] : id === 'phone' && v.replace(/\D/g, '').length < 9 ? 'เบอร์โทรไม่ครบ กรุณาตรวจอีกครั้ง (อย่างน้อย 9 หลัก)' : ''; };
 const mark = (id, msg) => { $(id + 'Err').textContent = msg; $(id + 'Err').hidden = !msg; if (msg) $(id).setAttribute('aria-invalid', 'true'); else $(id).removeAttribute('aria-invalid'); };
 
 const bad = (title, text, retry) => { $('badTitle').textContent = title; $('badText').textContent = text; $('retry').hidden = !retry; show('badPage'); };
@@ -113,13 +125,42 @@ async function openForm(){   // which customer this QR belongs to, and whether i
     const f = body.fields || {};
     if (!f.open || f.open.booleanValue !== true) return bad('QR นี้ปิดรับเรื่องแล้ว', 'กรุณาติดต่อทีมงานโดยตรง');
     customerName = f.customerName.stringValue;
+    projectId = f.projectId ? f.projectId.stringValue : ''; projectLabel = f.projectLabel ? f.projectLabel.stringValue : '';
     $('customerName').textContent = customerName;
+    $('projectLabel').textContent = projectLabel; $('projectRow').hidden = !projectLabel;
     show('formPage');
   }catch(err){ bad('เปิดแบบฟอร์มไม่ได้', 'กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง', true); }
 }
+// A serial number of this QR's own job fills in the equipment. The document id is the SHA-256 of the serial: same recipe as caseSerialKey() / serialHash() in index.html.
+let lookedUp = '', looking = Promise.resolve();
+const serialKey = s => s.normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
+const hint = (msg, ok) => { $('serialHint').textContent = msg; $('serialHint').className = ok ? 'hint ok' : 'hint'; };
+function unfill(){ if ($('equip').readOnly){ $('equip').readOnly = false; $('equip').value = ''; } hint(''); }
+function lookUp(){
+  const k = serialKey($('serial').value);
+  if (!projectId || k === lookedUp) return looking;
+  lookedUp = k; unfill();
+  if (k.length < 3) return looking;
+  hint('กำลังค้นหา...');
+  return looking = (async () => {
+    let equip = '', found = false;
+    try{
+      const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const { status, body } = await call(`${DOCS}/pm_caseForms/${key}/serials/${hash}`);
+      found = status === 200 || status === 404;
+      equip = status === 200 && body.fields.equip ? body.fields.equip.stringValue : '';
+    }catch(err){}
+    if (k !== lookedUp) return;   // typed on meanwhile
+    if (equip){ $('equip').value = equip; $('equip').readOnly = true; hint('พบอุปกรณ์แล้ว', true); }
+    else hint(found ? 'ไม่พบ Serial นี้ กรอกชื่ออุปกรณ์เองได้' : 'ค้นหาไม่ได้ในขณะนี้ กรอกชื่ออุปกรณ์เองได้');
+  })();
+}
+let typing;
+$('serial').addEventListener('input', () => { clearTimeout(typing); if (serialKey($('serial').value) !== lookedUp){ lookedUp = ''; unfill(); } typing = setTimeout(lookUp, 700); });
+$('serial').addEventListener('change', () => { clearTimeout(typing); lookUp(); });
 async function send(doc){
   const fields = {};
-  Object.entries({ ...doc, customerName, k: key, ref, status: 'new' }).forEach(([k, v]) => { fields[k] = { stringValue: v }; });
+  Object.entries({ ...doc, customerName, projectId, projectLabel, k: key, ref, status: 'new' }).forEach(([k, v]) => { fields[k] = { stringValue: v }; });
   const id = pick('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 20);
   const res = await call(`${DOCS}:commit`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -131,15 +172,16 @@ $('form').addEventListener('submit', async e => {
   e.preventDefault();
   $('err').hidden = true;
   const doc = {};
-  FIELDS.forEach(id => { doc[id] = $(id).value.trim(); });
   REQUIRED.forEach(id => mark(id, problem(id)));
   const wrong = REQUIRED.filter(problem);
-  if (wrong.length){ $(wrong[0]).focus(); return; }
+  if (wrong.length){ (wrong[0] === 'kind' ? document.querySelector('input[name=kind]') : $(wrong[0])).focus(); return; }
   if (!ref) ref = newRef();   // kept for a retry, so staff can tell a repeated submission from a new one
   $('send').disabled = true; $('send').textContent = 'กำลังส่ง...';
+  clearTimeout(typing); await lookUp();
+  FIELDS.forEach(id => { doc[id] = val(id); });
   try{
     const status = $('website').value ? 200 : await send(doc);   // the hidden field is only ever filled by a bot
-    if (status === 200){ $('refText').textContent = ref; ref = ''; $('form').reset(); show('donePage'); $('doneTitle').focus(); }
+    if (status === 200){ $('refText').textContent = ref; ref = ''; $('form').reset(); lookedUp = ''; unfill(); show('donePage'); $('doneTitle').focus(); }
     else if (status === 403) fail('QR นี้ปิดรับเรื่องแล้ว กรุณาติดต่อทีมงานโดยตรง');
     else if (status === 429) fail('ขณะนี้ระบบรับเรื่องไม่ได้ กรุณาติดต่อทีมงานโดยตรง');
     else fail('ส่งไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');

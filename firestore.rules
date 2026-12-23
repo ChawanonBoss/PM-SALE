@@ -142,27 +142,46 @@ service cloud.firestore {
     }
     function pmValidCase(d) {
       return d.keys().hasOnly(['docNo','name','customerId','customerName','contact','detail','projectId','projectLabel','equipKey','equipLabel','warrantyExpiry',
-          'channel','assigneeUid','assigneeName','status','openDate','createdBy','createdByName','createdAt','updatedAt',
+          'phone','kind','serial','requestId','qrProjectId','channel','assigneeUid','assigneeName','status','openDate','createdBy','createdByName','createdAt','updatedAt',
           'closedAt','closedDate','closedBy','closedByName','cause','solution','dueDate','deletedAt','deletedBy'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 200
         && d.customerName is string && d.customerName.size() > 0 && d.customerName.size() <= 200
         && d.detail is string && d.detail.size() <= 5000
         && d.assigneeUid is string && d.assigneeUid.size() > 0
-        && d.docNo is string && d.docNo.matches('^CS[0-9]{8}-[0-9]{3,6}$')
+        && d.docNo is string && (d.docNo.matches('^CS[0-9]{8}-[0-9]{3,6}$') || d.docNo.matches('^[A-Z2-9]{4}-[A-Z2-9]{2}$'))
         && 'openDate' in d && pmCaseDay(d, 'openDate') && pmCaseDay(d, 'closedDate') && pmCaseDay(d, 'dueDate')
-        && pmCaseText(d, 'contact', 200) && pmCaseText(d, 'projectLabel', 500) && pmCaseText(d, 'equipLabel', 500)
-        && pmCaseText(d, 'assigneeName', 200) && pmCaseText(d, 'createdByName', 200)
-        && pmCaseText(d, 'cause', 2000) && pmCaseText(d, 'solution', 2000)
-        && pmCaseText(d, 'customerId', 200) && pmCaseText(d, 'projectId', 200) && pmCaseText(d, 'equipKey', 500) && pmCaseText(d, 'warrantyExpiry', 40)
-        && pmCaseText(d, 'channel', 100) && pmCaseText(d, 'createdAt', 40) && pmCaseText(d, 'updatedAt', 40) && pmCaseText(d, 'closedAt', 40)
-        && pmCaseText(d, 'closedByName', 200) && pmCaseText(d, 'deletedAt', 40) && pmCaseText(d, 'deletedBy', 200);
+        // Optional texts, checked together: joining fails (= refused) when one of them isn't a string, and one size check covers them all. Checking each on
+        // its own came close to the 1,000 expressions a request may use.
+        && (d.get('contact', '') + d.get('phone', '') + d.get('serial', '') + d.get('channel', '') + d.get('projectLabel', '') + d.get('equipLabel', '') + d.get('equipKey', '')
+          + d.get('customerId', '') + d.get('projectId', '') + d.get('requestId', '') + d.get('qrProjectId', '') + d.get('warrantyExpiry', '')
+          + d.get('assigneeName', '') + d.get('createdByName', '') + d.get('closedByName', '') + d.get('deletedBy', '')
+          + d.get('createdAt', '') + d.get('updatedAt', '') + d.get('closedAt', '') + d.get('deletedAt', '')).size() <= 4000
+        && (d.get('cause', '') + d.get('solution', '')).size() <= 4000
+        && d.get('kind', '') in ['', 'Hardware', 'Software'];
+    }
+    // A case accepted from a customer's report keeps what the customer (and the QR) said: it must start out identical to the report, and nobody, admins
+    // included, may change those fields afterwards. `qrProjectId` is the job the QR was made for ('' = none, then staff pick the job themselves).
+    function pmCaseSameAsRequest(d, r) {
+      return r.status == 'new' && d.docNo == r.ref && d.customerName == r.customerName && d.contact == r.contactName && d.phone == r.phone
+        && d.qrProjectId == r.get('projectId', '') && (d.qrProjectId == '' || (d.projectId == d.qrProjectId && d.projectLabel == r.projectLabel));
+    }
+    function pmCaseStartsLocked(id, d) {
+      return !d.keys().hasAny(['requestId', 'qrProjectId'])
+        || (d.requestId is string && pmCaseId(d.requestId) && pmCaseSameAsRequest(d, get(/databases/$(database)/documents/pm_caseRequests/$(d.requestId)).data)
+            // and the report is settled by this very case, in the same transaction
+            && getAfter(/databases/$(database)/documents/pm_caseRequests/$(d.requestId)).data.caseId == id);
+    }
+    function pmCaseStaysLocked(old, changed) {
+      return !changed.hasAny(['requestId', 'qrProjectId'])
+        && (!('requestId' in old) || !changed.hasAny(['docNo', 'customerName', 'contact', 'phone', 'channel']))
+        && (old.get('qrProjectId', '') == '' || !changed.hasAny(['projectId', 'projectLabel']));
     }
     match /pm_cases/{id} {
       allow read: if pmIsApproved();
       allow create: if pmIsApproved() && request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'new'
-        && pmCaseId(id) && pmValidCase(request.resource.data)
+        && pmCaseId(id) && pmValidCase(request.resource.data) && pmCaseStartsLocked(id, request.resource.data)
         && !request.resource.data.keys().hasAny(['closedAt','closedDate','closedBy','closedByName','cause','solution','dueDate','deletedAt','deletedBy']);
-      allow update: if pmIsAdmin()
+      allow update: if pmCaseStaysLocked(resource.data, request.resource.data.diff(resource.data).affectedKeys()) && (pmIsAdmin()
         || (pmIsApproved() && pmCaseMember(resource.data)
             && resource.data.status != 'closed' && resource.data.get('deletedAt', null) == null
             && pmValidCase(request.resource.data)
@@ -172,7 +191,7 @@ service cloud.firestore {
             && ((request.resource.data.status in ['new', 'doing']
                   && !request.resource.data.keys().hasAny(['closedAt','closedDate','closedBy','closedByName','cause','solution','dueDate']))
                 || (request.resource.data.status == 'closed' && request.resource.data.get('closedBy', null) == request.auth.uid
-                  && request.resource.data.get('cause', '').size() > 0 && request.resource.data.get('solution', '').size() > 0)));
+                  && request.resource.data.get('cause', '').size() > 0 && request.resource.data.get('solution', '').size() > 0))));
       allow delete: if pmIsAdmin();
 
       // Progress log and its photos: append-only, by someone who may currently change the case.
@@ -203,17 +222,33 @@ service cloud.firestore {
       }
     }
 
-    // One report form per customer; the document id is the secret key in the QR/link. `get` is public so the form can show the locked customer name to
-    // whoever holds the link, listing is not, so keys can't be discovered. Keep internal data out of these documents. The name can never change.
+    // One report form per customer and job; the document id is the secret key in the QR/link. `get` is public so the form can show the locked customer and job
+    // names to whoever holds the link, listing is not, so keys can't be discovered. Keep internal data out of these documents. Neither can ever change.
+    // Only an admin or whoever made the job may tie a QR to it and publish its serial numbers.
+    function pmMyJob(projectId) {
+      return pmIsAdmin() || get(/databases/$(database)/documents/pm_projects/$(projectId)).data.createdBy == request.auth.uid;
+    }
     match /pm_caseForms/{id} {
       allow get: if true;
       allow list: if pmIsApproved();
       allow create: if pmIsApproved() && pmCaseId(id)
-        && request.resource.data.keys().hasOnly(['customerName','open','createdAt'])
+        && request.resource.data.keys().hasOnly(['customerName','projectId','projectLabel','open','createdAt'])
+        && pmCaseText(request.resource.data, 'projectId', 200) && pmCaseText(request.resource.data, 'projectLabel', 300)
+        && (request.resource.data.get('projectId', '') == '' || pmMyJob(request.resource.data.projectId))
         && pmFormText(request.resource.data, 'customerName', 1, 200)
         && request.resource.data.open == true && pmCaseText(request.resource.data, 'createdAt', 40);
       allow update: if pmIsAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open']) && request.resource.data.open is bool;
       allow delete: if pmIsAdmin();
+
+      // Serial number -> equipment name of the QR's own job, so the customer needn't type it. The id is the SHA-256 of the serial and only a single `get` is
+      // public: whoever holds the link has to know a serial to see the name that goes with it. Nothing but the name may be stored here.
+      match /serials/{serialHash} {
+        allow get: if get(/databases/$(database)/documents/pm_caseForms/$(id)).data.open == true || pmIsApproved();
+        allow list: if pmIsApproved();
+        allow create, update: if pmIsApproved() && pmMyJob(get(/databases/$(database)/documents/pm_caseForms/$(id)).data.projectId) && serialHash.matches('^[0-9a-f]{64}$')
+          && request.resource.data.keys().hasOnly(['equip']) && pmFormText(request.resource.data, 'equip', 1, 200);
+        allow delete: if pmIsApproved() && pmMyJob(get(/databases/$(database)/documents/pm_caseForms/$(id)).data.projectId);
+      }
     }
 
     // Problem reports from customers (report.html, no sign-in): the ONE thing the public may write. A submission needs the key of an open
@@ -225,16 +260,20 @@ service cloud.firestore {
     match /pm_caseRequests/{id} {
       allow read: if pmIsApproved();
       allow create: if pmCaseId(id)
-        && request.resource.data.keys().hasOnly(['k','ref','status','at','waitingAt','name','customerName','contactName','phone','detail','equip'])
+        && request.resource.data.keys().hasOnly(['k','ref','status','at','waitingAt','name','customerName','contactName','phone','detail','equip','kind','serial','projectId','projectLabel'])
         && request.resource.data.keys().hasAll(['k','ref','status','at','waitingAt','name','customerName','contactName','phone','detail','equip'])
         && request.resource.data.status == 'new' && request.resource.data.at == request.time && request.resource.data.waitingAt == request.time
         && request.resource.data.ref is string && request.resource.data.ref.matches('^[A-Z2-9]{4}-[A-Z2-9]{2}$')
         && pmFormText(request.resource.data, 'name', 1, 200) && pmFormText(request.resource.data, 'customerName', 1, 200)
         && pmFormText(request.resource.data, 'contactName', 1, 100) && pmFormText(request.resource.data, 'phone', 1, 40)
         && pmFormText(request.resource.data, 'detail', 1, 3000) && pmFormText(request.resource.data, 'equip', 0, 200)
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['Hardware', 'Software']) && pmCaseText(request.resource.data, 'serial', 100)
         && request.resource.data.k is string && request.resource.data.k.matches('^[A-Za-z0-9]{20}$')
         && get(/databases/$(database)/documents/pm_caseForms/$(request.resource.data.k)).data.open == true
-        && get(/databases/$(database)/documents/pm_caseForms/$(request.resource.data.k)).data.customerName == request.resource.data.customerName;
+        && get(/databases/$(database)/documents/pm_caseForms/$(request.resource.data.k)).data.customerName == request.resource.data.customerName
+        && (!request.resource.data.keys().hasAny(['projectId', 'projectLabel'])   // absent: a page opened before 1.31
+            || (get(/databases/$(database)/documents/pm_caseForms/$(request.resource.data.k)).data.get('projectId', '') == request.resource.data.projectId
+                && get(/databases/$(database)/documents/pm_caseForms/$(request.resource.data.k)).data.get('projectLabel', '') == request.resource.data.projectLabel));
       allow update: if pmIsApproved() && resource.data.status == 'new'
         && (request.resource.data.status == 'rejected'
             // accepted only together with a real case of the caller's own; getAfter() because both are written in one transaction
