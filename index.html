@@ -2085,11 +2085,11 @@
         <div class="field"><label for="caseContact">ผู้ติดต่อ</label><input type="text" id="caseContact" maxlength="200"></div>
         <div class="field"><label for="casePhone">เบอร์มือถือ</label><input type="tel" id="casePhone" maxlength="200"></div>
         <div class="field"><label for="caseSerial">Serial Number (ถ้ามี)</label><input type="text" id="caseSerial" list="caseSerialList" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="caseSerialHint"><datalist id="caseSerialList"></datalist></div>
-        <div class="field"><label for="caseEquip">อุปกรณ์ (ถ้ามี)</label><input type="text" id="caseEquip" list="caseEquipList" maxlength="200" autocomplete="off" placeholder="เช่น PC Asus AE4123"><datalist id="caseEquipList"></datalist></div>
+        <div class="field"><label for="caseKind">ประเภท *</label><select id="caseKind" required><option value="">— เลือก —</option><option value="Hardware">Hardware</option><option value="Software">Software</option></select></div>
+        <div class="field full"><label for="caseEquip">รุ่นอุปกรณ์ (จาก Serial)</label><input type="text" id="caseEquip" maxlength="200" readonly aria-describedby="caseSerialHint" placeholder="แสดงเองเมื่อกรอก Serial"></div>
         <div class="full cell-sub" id="caseSerialHint" role="status" style="display:none;"></div>
         <div class="full" id="caseWarranty" style="display:none;"></div>
         <div class="field full"><label for="caseDetail">รายละเอียดปัญหา *</label><textarea id="caseDetail" maxlength="5000" required></textarea></div>
-        <div class="field"><label for="caseKind">ประเภท *</label><select id="caseKind" required><option value="">— เลือก —</option><option value="Hardware">Hardware</option><option value="Software">Software</option></select></div>
         <div class="field"><label for="caseChannel">ช่องทางที่แจ้ง</label><select id="caseChannel"></select></div>
         <div class="field"><label for="caseAssignee">ผู้รับผิดชอบ *</label><select id="caseAssignee" required></select></div>
         <div class="full" style="font-size:13px;"><span>กำหนดเสร็จ</span>: <b id="caseDueHint"></b> <span>(7 วันทำการ)</span></div>
@@ -2220,7 +2220,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.31.2';
+const APP_VERSION = '1.31.3';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -2593,7 +2593,7 @@ const I18N_EN = {
   'ส่งเมื่อ':'Sent', 'ผู้แจ้ง':'Reported by', 'รหัสอ้างอิง':'Reference', 'รับเป็นเคส':'Accept as case', 'ไม่รับ':'Reject', 'แบบฟอร์มลูกค้า':'Customer form',
   'QR แจ้งปัญหา':'Report QR', 'QR แจ้งปัญหาของลูกค้า':'Customer report QR codes', 'ลิงก์':'Link', 'คัดลอกลิงก์':'Copy link', 'ดาวน์โหลด QR':'Download QR', 'สร้าง QR':'Create QR', 'ดู QR':'Show QR',
   'QR ใช้ได้ตลอด ชื่อลูกค้าและโครงการถูกล็อกไว้กับ QR ลูกค้าที่มีหลายงานใช้ QR แยกงานละ 1 อัน':'A QR is permanent, with the customer and the job locked to it. A customer with several jobs has one QR per job',
-  'โครงการ / ซื้อขาย *':'Project / sale *', 'รหัสอ้างอิงลูกค้า':'Customer reference', 'เบอร์มือถือ':'Mobile number', 'ประเภท *':'Type *', 'Serial Number (ถ้ามี)':'Serial number (if any)', 'อุปกรณ์ (ถ้ามี)':'Equipment (if any)', 'เช่น PC Asus AE4123':'e.g. PC Asus AE4123', '— เลือก —':'— Choose —',
+  'โครงการ / ซื้อขาย *':'Project / sale *', 'รุ่นอุปกรณ์ (จาก Serial)':'Equipment (from the serial)', 'แสดงเองเมื่อกรอก Serial':'Filled in from the serial', 'รหัสอ้างอิงลูกค้า':'Customer reference', 'เบอร์มือถือ':'Mobile number', 'ประเภท *':'Type *', 'Serial Number (ถ้ามี)':'Serial number (if any)', 'อุปกรณ์ (ถ้ามี)':'Equipment (if any)', 'เช่น PC Asus AE4123':'e.g. PC Asus AE4123', '— เลือก —':'— Choose —',
   '— เลือกลูกค้าก่อน —':'— Pick the customer first —', '— เลือกโครงการ / ซื้อขาย —':'— Pick a project / sale —', '— ลูกค้านี้ยังไม่มีโครงการ —':'— This customer has no jobs yet —', 'ยังไม่ผูกโครงการ':'No job linked',
   'ชื่อบริษัท / หน่วยงาน * (เลือก หรือพิมพ์เอง)':'Company / organisation * (pick or type)', 'QR นี้ปิดใช้งานอยู่ ลูกค้าจะส่งเรื่องไม่ได้':'This QR is switched off, the customer cannot send anything',
   'ล้างเรื่องค้าง':'Clear waiting', 'แสดง 100 เรื่องแรก อาจมีเรื่องอื่นที่ยังไม่แสดง ถ้าเป็นเรื่องก่อกวน ให้ admin ปิด QR นั้นแล้วกดล้างเรื่องค้าง':'Showing the first 100, there may be more. If this is junk, an admin should switch that QR off and clear its waiting reports.',
@@ -4568,13 +4568,13 @@ const SAMPLE_PHOTO_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQV
 // 3 goods lines (rotated off SAMPLE_WAREHOUSE_SET by `seed` so sales/projects don't all show the identical 3) + 1 service line
 // (off SAMPLE_SERVICEWH_SET) - every line unlinked (whId/svcId:'') exactly like the old single-item version, so adding sample
 // data never touches real warehouse stock.
-function sampleItemLines(seed, doneLines = 4){
+function sampleItemLines(seed, doneLines, tag){   // tag: keeps every serial unique to its job, so looking one up finds the right job
   const n = SAMPLE_WAREHOUSE_SET.length;
   const items = [0, 1, 2].map(k => {
     const [part, brand, type, name, poolQty, pre] = SAMPLE_WAREHOUSE_SET[(seed + k) % n];
     const qty = Math.min(poolQty, 3);
     return { rid:'r' + k, kind:'good', whId:'', part, brand, name, type, qty,
-      serials: Array.from({ length: qty }, (_, j) => `SN-${part}-${String(j + 1).padStart(3, '0')}`), status:'done' };
+      serials: Array.from({ length: qty }, (_, j) => `${tag}-${part}-${String(j + 1).padStart(3, '0')}`), status:'done' };
   });
   const [svcPart, svcBrand, svcType, svcName] = SAMPLE_SERVICEWH_SET[seed % SAMPLE_SERVICEWH_SET.length];
   items.push({ rid:'rs0', kind:'service', svcId:'', part: svcPart, brand: svcBrand, type: svcType, name: svcName, qty:1, status:'done' });
@@ -4697,7 +4697,7 @@ $('projectsAddSampleBtn').addEventListener('click', () => {
       // 5 ซื้อขาย - no Action Plan / installments (a sale has neither). A job nothing was done on yet has no photos either.
       for (let i = 0; i < SALE_SAMPLE_DEFS.length; i++){
         const cust = custRefs[i % custRefs.length];
-        const items = sampleItemLines(i, SALE_SAMPLE_LINES[i]), n = SALE_SAMPLE_LINES[i] ? 1 : 0;
+        const items = sampleItemLines(i, SALE_SAMPLE_LINES[i], `S${i + 1}`), n = SALE_SAMPLE_LINES[i] ? 1 : 0;
         const saleRef = db.collection(COL.projects).doc();
         const sale = {
           jobType:'sale', docNo:`SO-SAMPLE-${i + 1}`, name:`[ตัวอย่าง] ${SALE_SAMPLE_DEFS[i]}`,
@@ -4715,7 +4715,7 @@ $('projectsAddSampleBtn').addEventListener('click', () => {
       for (let i = 0; i < PROJECT_SAMPLE_DEFS.length; i++){
         const [name, total, from, to, delivered, lines, special] = PROJECT_SAMPLE_DEFS[i], n = lines ? 1 : 0;
         const cust = custRefs[i % custRefs.length];
-        const items = sampleItemLines(i + 2, lines);   // offset from the sales' own rotation so the two lists don't show identical lines
+        const items = sampleItemLines(i + 2, lines, `P${i + 1}`);   // offset from the sales' own rotation so the two lists don't show identical lines
         const deliveries = Array.from({ length: delivered }, (_, k) => ({
           no: k + 1, total, date: dayOffset(from + (k + 1) * 15), note: `ส่งมอบงวดที่ ${k + 1}`,
           by: currentUserUid, byName: currentUserName || currentUserEmail || '', at: now
@@ -7254,7 +7254,7 @@ const jobItemName = it => [it.type, it.brand, it.name, it.part].map(v => String(
 const jobEquipment = items => (items || []).filter(it => (it.kind || 'good') !== 'service' && jobItemName(it))
   .flatMap(it => { const sns = (it.serials || []).filter(Boolean); return (sns.length ? sns : ['']).map(sn => ({ key: `${it.rid}::${sn}`, name: jobItemName(it), serial: String(sn) })); });
 const caseSerialKey = v => String(v || '').normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');   // spaces, dashes and case don't matter; same in report.html
-let caseEquipFilled = false;   // the name came from the serial, so it goes when the serial does
+let caseEquipFilled = false;   // the serial belongs to the linked job, so both go when the job does
 const caseJob = () => data.projects.find(x => x.id === $('caseProject').value);
 function caseEquipMatch(){
   const p = caseJob(), k = caseSerialKey($('caseSerial').value), name = $('caseEquip').value.trim().toLowerCase(), list = p ? jobEquipment(p.items) : [];
@@ -7263,12 +7263,18 @@ function caseEquipMatch(){
 function fillCaseEquip(){
   const p = caseJob(), cur = data.cases.find(c => c.id === editingCaseId), list = p ? jobEquipment(p.items) : [];
   $('caseSerialList').innerHTML = list.filter(x => x.serial).map(x => `<option value="${escapeHtml(x.serial)}">${escapeHtml(x.name)}</option>`).join('');
-  $('caseEquipList').innerHTML = [...new Set(list.map(x => x.name))].map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
   caseWarrantyExpiry = p ? projectWarranty(p).expiry : (cur && cur.projectId && cur.projectId === $('caseProject').value ? cur.warrantyExpiry || '' : '');
   $('caseWarranty').style.display = $('caseProject').value ? '' : 'none';
   $('caseWarranty').innerHTML = caseWarrantyHtml(caseWarrantyExpiry, $('caseProject').value);
 }
-// A serial finds its equipment: in the chosen job, or with no job chosen in any job of the chosen customer (or of anybody), which then gets chosen too.
+// The equipment is never typed: it is whatever the system knows for the serial. Looked for in the chosen job, else (no job chosen) in the jobs of the chosen
+// customer or of anybody, which then get chosen too. Failing that only the name is shown, from any other visible job or the warehouse, and no job is linked.
+let caseEquipWas = { k:'', name:'' };   // what the case or the customer's report already said: stays as long as the serial isn't changed
+function caseSerialElsewhere(k){
+  for (const p of getVisibleProjects()){ const e = jobEquipment(p.items).find(x => caseSerialKey(x.serial) === k); if (e) return { name: e.name, where: p.docNo || p.name || '' }; }
+  const w = data.warehouse.find(x => (x.serials || []).some(sn => caseSerialKey(sn) === k));
+  return w ? { name: jobItemName(w), where: tl('โกดังสินค้า', 'the warehouse') } : null;
+}
 function findCaseSerial(done){
   const k = caseSerialKey($('caseSerial').value);
   let hit = k ? caseEquipMatch() : null;
@@ -7280,9 +7286,14 @@ function findCaseSerial(done){
       fillCaseProjects(p.id); fillCaseEquip(); hit = caseEquipMatch();
     }
   }
-  if (hit){ $('caseEquip').value = hit.name; caseEquipFilled = true; }
-  else if (caseEquipFilled){ $('caseEquip').value = ''; caseEquipFilled = false; }
-  const msg = hit ? tl('พบอุปกรณ์จาก Serial แล้ว', 'Equipment found from the serial') : k && done ? tl('ไม่พบ Serial นี้ในงาน กรอกชื่ออุปกรณ์เองได้', 'This serial is not in the job, type the equipment yourself') : '';
+  const same = k === caseEquipWas.k && caseEquipWas.name, other = !hit && !same && done && k ? caseSerialElsewhere(k) : null;
+  const kept = !hit && !other && (same || !caseEquipWas.k) && caseEquipWas.name;   // an equipment that had no serial yet keeps its name when an unknown one is added
+  $('caseEquip').value = hit ? hit.name : kept || (other ? other.name : '');
+  caseEquipFilled = !!hit;
+  const msg = hit ? tl('พบอุปกรณ์จาก Serial แล้ว', 'Equipment found from the serial')
+    : other ? $('caseProject').value ? tl(`พบ Serial นี้ใน ${other.where} แต่ไม่ได้อยู่ในงานที่เลือก`, `This serial is in ${other.where}, not in the chosen job`) : tl(`พบ Serial นี้ใน ${other.where}`, `This serial is in ${other.where}`)
+    : k && done && kept ? (same && !caseJob() ? '' : tl('ไม่พบ Serial นี้ในงาน ใช้ชื่ออุปกรณ์เดิม', 'This serial is not in the job, the equipment name stays as it was'))
+    : k && done ? tl('ไม่พบ Serial นี้ในระบบ เปิดเคสต่อได้ ระบบจะบันทึกเฉพาะ Serial', 'This serial is not in the system. You can still open the case, only the serial is saved') : '';
   $('caseSerialHint').textContent = msg; $('caseSerialHint').style.display = msg ? '' : 'none';
 }
 function fillCaseContact(){
@@ -7303,7 +7314,7 @@ function openCaseForm(id, req){
   $('caseCustomer').value = c ? c.customerName || '' : '';
   $('caseContact').value = c ? c.contact || '' : ''; $('casePhone').value = c ? c.phone || '' : ''; $('caseKind').value = c ? c.kind || '' : req ? req.kind || '' : '';
   const eq = c ? caseEquipParts(c) : { serial: req && req.serial || '', name: req && req.equip || '' };
-  $('caseSerial').value = eq.serial; $('caseEquip').value = eq.name; caseEquipFilled = false;
+  $('caseSerial').value = eq.serial; $('caseEquip').value = eq.name; caseEquipFilled = false; caseEquipWas = { k: caseSerialKey(eq.serial), name: eq.name };
   $('caseDetail').value = c ? c.detail || '' : '';
   if (req){
     $('caseName').value = req.name || ''; $('caseCustomer').value = req.customerName || ''; $('caseContact').value = req.contactName || ''; $('casePhone').value = req.phone || '';
@@ -7328,6 +7339,7 @@ function openCaseForm(id, req){
   fillCaseEquip();
   $('caseSerialHint').style.display = 'none';
   if (req && req.serial) findCaseSerial(true);
+  else if (eq.serial && !eq.name) $('caseEquip').value = (caseEquipMatch() || caseSerialElsewhere(caseSerialKey(eq.serial)) || {}).name || '';   // entered in the system since; the name only, no job gets linked
   $('caseDueHint').textContent = fmtDate(addWorkdays(c ? c.openDate : todayStr(), CASE_SLA_DAYS));
   $('caseSaveBtn').textContent = c ? 'บันทึก' : 'เปิดเคส';
   openModal('caseModal');
@@ -7352,7 +7364,7 @@ $('caseProject').addEventListener('change', () => {
 });
 $('caseSerial').addEventListener('input', () => findCaseSerial(false));
 $('caseSerial').addEventListener('change', () => findCaseSerial(true));
-$('caseEquip').addEventListener('input', () => { caseEquipFilled = false; });
+$('caseCustomer').addEventListener('change', () => { if ($('caseSerial').value.trim()) findCaseSerial(true); });   // the serial was typed before the customer
 // A case's number is a random reference code like K7MP-4X: the customer's own `ref` when it comes from a report, otherwise drawn here (cases before 1.31 have
 // CSyyyymmdd-NNN). The transaction reserves it as pm_counters/<code> { n:1 }; the rules only let a counter grow, so a code can never be used twice.
 // A report is marked accepted in the same transaction, so two people can't both turn it into a case.

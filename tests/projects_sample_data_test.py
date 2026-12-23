@@ -63,6 +63,7 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
         n = 1 if any(it['status'] == 'done' for it in s['items']) else 0
         assert s['photoCounts'] == {'equipment': n, 'install': n}
 
+    sns = [sn for p in all_sample for it in p['items'] for sn in it.get('serials', [])]; assert len(sns) == len(set(sns)), "a serial belongs to one job"
     # cases, appointments and trips come with the set
     cases = page.evaluate("data.cases.map(c => ({ ...c, sla: caseSla(c).state }))")
     assert sorted(c['sla'] for c in cases) == ['closed', 'late', 'ok', 'ok', 'ok', 'soon'], cases

@@ -101,6 +101,11 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     assert page.input_value('#caseContact') == 'คุณเอ' and page.input_value('#casePhone') == '02-000-0000', "known customer fills the contact"
     page.select_option('#caseProject', 'p1'); page.select_option('#caseKind', 'Hardware')
     page.fill('#caseSerial', 'nope'); page.press('#caseSerial', 'Tab'); assert 'ไม่พบ' in page.inner_text('#caseSerialHint') and page.input_value('#caseEquip') == ''
+    assert page.input_value('#caseSerial') == 'nope' and not page.is_editable('#caseEquip'), "the equipment is never typed"
+    page.evaluate("db.collection('pm_warehouse').doc('wq').set({ part:'P-9', brand:'Dell', type:'PC', name:'OptiPlex', quantity:1, serials:['WH-77'] })"); page.wait_for_timeout(150)
+    page.fill('#caseSerial', 'wh77'); assert page.input_value('#caseEquip') == ''   # not while typing
+    page.press('#caseSerial', 'Tab'); assert page.input_value('#caseEquip') == 'PC Dell OptiPlex P-9' and 'โกดังสินค้า' in page.inner_text('#caseSerialHint') and page.input_value('#caseProject') == 'p1'
+    page.evaluate("db.collection('pm_warehouse').doc('wq').delete()")
     page.fill('#caseSerial', 'sn 42'); assert page.input_value('#caseEquip') == 'ACME NVR 16' and page.is_visible('#caseSerialHint'), "a serial fills in the equipment" 
     assert 'ในประกัน' in page.inner_text('#caseWarranty') and '30 มิ.ย. 2570' in page.inner_text('#caseWarranty')
     code = page.inner_text('#caseRef')
@@ -124,6 +129,18 @@ with serve_repo() as base, new_page(viewport={"width": 1400, "height": 900}) as 
     page.click('#casesCreateBtn'); page.type('#caseSerial', 'SN-10'); page.press('#caseSerial', 'Tab')
     assert page.input_value('#caseCustomer') == 'CusB' and page.input_value('#caseProject') == 'sB' and page.input_value('#caseEquip') == 'Asus sB'
     page.fill('#caseCustomer', 'โรงเรียน ง'); assert page.input_value('#caseProject') == '' and page.input_value('#caseSerial') == '' and page.input_value('#caseEquip') == ''
+    page.click('#caseCancelBtn')
+    # older cases: a name without a serial survives adding an unknown one; a serial without a name gets it once the system knows it
+    page.evaluate("""async () => { const c = (id, x) => db.collection('pm_cases').doc(id).set({ docNo:'CS20261222-9' + id.slice(-2), name:id, customerId:'', customerName:'เก่า', detail:'-', status:'new', openDate: todayStr(), assigneeUid:'u1', assigneeName:'สมชาย', createdBy:'u1', ...x });
+      await c('old01', { equipLabel:'Printer HP' }); await c('old02', { equipLabel:'SN SN-10', serial:'SN-10' }); }"""); page.wait_for_timeout(150)
+    page.evaluate("openCaseForm('old01')"); assert page.input_value('#caseEquip') == 'Printer HP'
+    page.fill('#caseSerial', 'S9'); page.press('#caseSerial', 'Tab'); assert page.input_value('#caseEquip') == 'Printer HP' and 'ใช้ชื่ออุปกรณ์เดิม' in page.inner_text('#caseSerialHint')
+    page.select_option('#caseKind', 'Hardware'); page.click('#caseSaveBtn'); page.wait_for_timeout(250); assert next(x for x in cases() if x['name'] == 'old01')['equipLabel'] == 'Printer HP — SN S9'
+    page.evaluate("openCaseForm('old02')"); assert page.input_value('#caseEquip') == 'Asus sB' and page.input_value('#caseProject') == ''; page.click('#caseCancelBtn')
+    page.evaluate("async () => { for (const i of ['old01', 'old02']) await db.collection('pm_cases').doc(i).delete(); }"); page.wait_for_timeout(100)
+    page.click('#casesCreateBtn')
+    # the serial first, then the customer: the job is found all the same
+    page.fill('#caseCustomer', 'x'); page.fill('#caseSerial', 'SN-1'); page.press('#caseSerial', 'Tab'); assert page.input_value('#caseEquip') == 'Asus sA' and 'SO-sA' in page.inner_text('#caseSerialHint') and page.input_value('#caseProject') == ''
     page.click('#caseCancelBtn'); page.evaluate("async () => { for (const i of ['sA', 'sB']) await db.collection('pm_projects').doc(i).delete(); }"); page.wait_for_timeout(100)
 
     # ---- filters: mine ----
