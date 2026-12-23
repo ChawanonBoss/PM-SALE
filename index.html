@@ -222,6 +222,11 @@
   #projectsTable thead tr:last-child th, #salesTable thead tr:last-child th{ text-align:center; border-top:none; padding-top:2px; font-weight:400; }
   #projectsTable td input[type="checkbox"]:disabled, #salesTable td input[type="checkbox"]:disabled{ width:16px; height:16px; cursor:default; vertical-align:middle; }
   #projectsTable td[data-col="workstatus"], #salesTable td[data-col="workstatus"]{ text-align:center; }
+  @media screen and (min-width:761px){   /* room for the job and customer names: tighter cells, and the work-status headings of โครงการ may wrap */
+    #projectsTable th, #projectsTable td, #salesTable th, #salesTable td{ padding-left:6px; padding-right:6px; }
+    #projectsTable thead tr:last-child th{ white-space:normal; min-width:66px; }
+    #projectsTable td.job-name, #salesTable td.job-name{ min-width:156px; } #projectsTable td[data-col="customer"], #salesTable td[data-col="customer"]{ min-width:110px; }
+  }
   #projectsTable[data-hide~="inst"] [data-col="inst"], #projectsTable[data-hide~="customer"] [data-col="customer"],
   #projectsTable[data-hide~="contract"] [data-col="contract"], #projectsTable[data-hide~="period"] [data-col="period"],
   #projectsTable[data-hide~="items"] [data-col="items"], #projectsTable[data-hide~="status"] [data-col="status"],
@@ -739,6 +744,7 @@
     table.m-cards td{ border:none !important; padding:5px 0 !important; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:right; min-width:0; }
     table.m-cards td[data-label]:not([data-label=""])::before{ content:attr(data-label); flex:0 0 34%; text-align:left; color:var(--ink-soft); font-size:12px; }
     table.m-cards td.empty-row{ display:block; text-align:center; }
+    table.m-cards td.case-req-text{ display:block; max-width:none; text-align:left; } table.m-cards td.case-req-text::before{ display:block; margin-bottom:2px; } table.m-cards td.case-req-text > div:not(.row-actions){ text-align:left; }   /* long text: label on top, full width */
     table.m-cards td input, table.m-cards td select{ flex:1; min-width:0; max-width:100%; width:auto; }
     table.m-cards td .row-actions{ flex-wrap:wrap; justify-content:flex-end; }
     table.m-cards td > div:not(.row-actions){ text-align:right; min-width:0; }
@@ -2214,7 +2220,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.31.1';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -3957,7 +3963,7 @@ function renderJobs(kind){
     <tr class="job-row" tabindex="0" onclick="if(!event.target.closest('.row-actions')) openProjectView('${p.id}')">
       <td>${p.docNo ? `<span class="docno">${escapeHtml(p.docNo)}</span>` : '<span class="cell-sub">-</span>'}</td>
       ${instCell}
-      <td><b>${escapeHtml(p.name)}</b>${p.notes ? `<div class="cell-sub">${escapeHtml(p.notes)}</div>` : ''}</td>
+      <td class="job-name"><b>${escapeHtml(p.name)}</b>${p.notes ? `<div class="cell-sub">${escapeHtml(p.notes)}</div>` : ''}</td>
       <td data-col="customer">${escapeHtml(p.customerName || '-')}</td>
       ${middle}
       ${itemsCell}

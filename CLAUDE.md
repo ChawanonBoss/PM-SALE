@@ -125,6 +125,7 @@ all of them with no per-rule edits needed at all.
   search box and the main button, the rest opens with `.fold-toggle`, which shows how many folded filters are in use. Each folded select must keep its default as the first option. Desktop shows everything as before.
 - **Escape** asks before closing a window that has unsaved input (`hasUnsavedEdits()`); it compares a field's value at first focus with its value now. A form that keeps changes outside its fields (a picked photo, a removed row) needs
   its own check there. ยกเลิก buttons still close at once.
+- **Long text in an `.m-cards` cell** (1.31.1): the phone cell is a flex row, so a cell with several lines (`<b>` plus some `.cell-sub`) is squeezed into columns. Give it a class that sets `display:block` there, as `.case-req-text` does.
 - `report.html` shows each problem under its own field; the line above the button is only for sending errors.
 
 ## Keyboard, screen readers, address (1.30.2)

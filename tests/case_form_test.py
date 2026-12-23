@@ -122,6 +122,11 @@ with serve_repo() as base, new_page(viewport={"width": 390, "height": 844}) as (
     assert page.locator('#caseRequestBody tr').count() == 3 and page.inner_text('#caseNavBadge') == '3' and not page.evaluate("window.__pwned") and page.locator('#caseRequestBody img').count() == 0
     page.evaluate("[...window.__mockStore['pm_caseRequests'].keys()].filter(id => id === 'odd' || !isSafeId(id)).forEach(id => db.collection('pm_caseRequests').doc(id).delete())"); page.wait_for_timeout(150)
     sign_in('u1', 'สมชาย'); shot('queue')
+    # phone: the text of a waiting report uses the whole card, its lines are not squeezed into side-by-side columns
+    page.set_viewport_size({"width": 375, "height": 800}); page.wait_for_timeout(150)
+    narrow = page.evaluate("[...document.querySelectorAll('#caseRequestBody td.case-req-text > *')].filter(e => e.tagName === 'DIV' && e.textContent && e.offsetWidth < e.parentElement.offsetWidth * 0.9).length")
+    assert page.locator('#caseRequestBody td.case-req-text > div').count() and narrow == 0, narrow
+    page.set_viewport_size({"width": 1400, "height": 900}); page.wait_for_timeout(150)
     page.click('[data-req-accept="req1"]')
     assert page.input_value('#caseName') == vals['name'] and page.input_value('#caseCustomer') == NAME and page.input_value('#caseContact') == 'คุณเอ' and page.input_value('#casePhone') == '02-000-0000' and page.input_value('#caseKind') == 'Software' and page.input_value('#caseChannel') == 'แบบฟอร์มลูกค้า'
     assert not any(page.is_editable(s) for s in ('#caseCustomer', '#caseContact', '#casePhone', '#caseChannel')) and page.is_editable('#caseProject') and page.is_visible('#caseLockNote'), 'locked, but this QR has no job'
