@@ -978,11 +978,11 @@ next session.
 Rows tagged `sample: true` / names starting `[ตัวอย่าง]` are test data (generators in `tests/fixtures/`, and the two live-site
 buttons below). `#deleteSampleDataBtn` on the (admin-only) Trash page hard-deletes every `sample: true` doc across
 `SAMPLE_DATA_COLS` (`pm_companies`, `pm_customers`, `pm_warehouse`, `pm_serviceWarehouse`, `pm_projects`, `pm_pendingRoles`,
-`pm_photos`) in one go, whether that row is currently live or already sitting in the Trash - it queries each collection
+`pm_photos`, `pm_appointments`, `pm_travelExpenses`) in one go, whether that row is currently live or already sitting in the Trash - it queries each collection
 directly (`where('sample','==',true)`), not through the Trash's own `deletedAt` listing, so a soft-deleted sample row is
 caught too. `pm_photos` has no Trash concept of its own but is swept the same way, so a sample job's own handover photos
 never outlive it as orphaned rows. No rules change was needed: admin already has unconditional delete on all seven of those
-collections. Real, non-sample rows are matched by the same tag and are never touched. Audit-log rows written while seeding
+collections (the case, appointment and trip rules allow it too). Real, non-sample rows are matched by the same tag and are never touched. Audit-log rows written while seeding
 still cannot be deleted (rules) - this button doesn't try to.
 
 `#warehouseAddSampleBtn` on the โกดังสินค้า page (admin-only, same visibility toggle pattern as `#catalogUploadBtn`) is a
@@ -1027,6 +1027,12 @@ after a direct report that one line was "too few when testing":
   `equipSerial` off its own first GOODS line - never the service line, since a service isn't photographed) so its
   "รูปภาพ" page has something real to open and print; `photoCounts` is set to match, and a sale's own `photoSets` defaults
   to both.
+- **Since 1.31.2** (this replaces what the bullets above say about every line and step being done): the jobs are a mix - `SALE_SAMPLE_LINES` = item lines done per sale, `PROJECT_SAMPLE_DEFS` carries
+  each project's dates, installments delivered, lines done and a special case (one overdue step, one without a plan); a job nothing was done on has no photos. The set also makes 4 appointments, 4 trips
+  and 6 service cases (`SAMPLE_CASE_DEFS`, dated in working days so they show every SLA state), all assigned to whoever pressed the button.
+- **Cases carry no `sample` tag** (`pmValidCase` refuses unknown fields). `deleteSampleCases()` finds them by link: every case of a sample customer or sample job, also ones opened by hand, plus the QR forms
+  of sample jobs with their serials and reports. It must run before the customers and jobs are deleted. The name prefix alone is never used to delete.
+  A tagged customer, job or company that was renamed so it no longer starts with `[ตัวอย่าง]` counts as real (`stillSample()`): it is kept with its cases, QR and photos, and so is a case that also points at a real customer or job.
 - The duplicate-run guard checks BOTH `SALE_SAMPLE_DEFS` and `PROJECT_SAMPLE_DEFS` names together (refusing the whole
   click if either set is already there), while the warehouse/service-warehouse pieces guard themselves independently -
   so re-running this after already using `#warehouseAddSampleBtn` on its own tops up only what's missing instead of

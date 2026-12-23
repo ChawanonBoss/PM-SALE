@@ -2220,7 +2220,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.31.1';
+const APP_VERSION = '1.31.2';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -4549,13 +4549,15 @@ const SALE_SAMPLE_DEFS = [
   'จำหน่ายเครื่องสำรองไฟ UPS',
 ];
 // [name, installmentTotal] - the item list itself now comes from sampleItemLines(), shared with the sales above
+// then: contract start and end in days from today, installments delivered so far, item lines done (of 4), what makes it special
 const PROJECT_SAMPLE_DEFS = [
-  ['ติดตั้งระบบกล้องวงจรปิดอาคารสำนักงาน', 4],
-  ['ปรับปรุงเครือข่ายโรงงานผลิต', 4],
-  ['ติดตั้งระบบควบคุมประตูอัตโนมัติ', 3],
-  ['ติดตั้งระบบ Wi-Fi โรงพยาบาล', 5],
-  ['วางระบบไฟฟ้าสำรอง UPS ห้อง Server', 3],
+  ['ติดตั้งระบบกล้องวงจรปิดอาคารสำนักงาน', 4, -60, 45, 2, 3, 'late'],
+  ['ปรับปรุงเครือข่ายโรงงานผลิต', 4, -80, 18, 3, 4, ''],
+  ['ติดตั้งระบบควบคุมประตูอัตโนมัติ', 3, 10, 100, 0, 0, ''],
+  ['ติดตั้งระบบ Wi-Fi โรงพยาบาล', 5, -4, 120, 0, 0, 'noplan'],
+  ['วางระบบไฟฟ้าสำรอง UPS ห้อง Server', 3, -100, -10, 2, 4, ''],
 ];
+const SALE_SAMPLE_LINES = [0, 1, 2, 4, 4];   // item lines done per sale: waiting, two in progress, two finished (ready for "ปิดงาน")
 const PROJECT_SAMPLE_PLAN_STEPS = ['สำรวจหน้างานและวางแผนติดตั้ง', 'จัดซื้อและตรวจรับอุปกรณ์', 'ติดตั้งอุปกรณ์หน้างาน', 'เดินสายและเชื่อมต่อระบบ', 'ทดสอบระบบและส่งมอบงาน'];
 const SAMPLE_CUSTOMER_DEFS = [
   ['[ตัวอย่าง] บริษัท ตัวอย่างลูกค้า จำกัด', 'private', '0105569000111', '99 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพฯ 10110', 'คุณตัวอย่าง ทดสอบระบบ', '081-234-5678'],
@@ -4566,7 +4568,7 @@ const SAMPLE_PHOTO_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQV
 // 3 goods lines (rotated off SAMPLE_WAREHOUSE_SET by `seed` so sales/projects don't all show the identical 3) + 1 service line
 // (off SAMPLE_SERVICEWH_SET) - every line unlinked (whId/svcId:'') exactly like the old single-item version, so adding sample
 // data never touches real warehouse stock.
-function sampleItemLines(seed){
+function sampleItemLines(seed, doneLines = 4){
   const n = SAMPLE_WAREHOUSE_SET.length;
   const items = [0, 1, 2].map(k => {
     const [part, brand, type, name, poolQty, pre] = SAMPLE_WAREHOUSE_SET[(seed + k) % n];
@@ -4576,32 +4578,93 @@ function sampleItemLines(seed){
   });
   const [svcPart, svcBrand, svcType, svcName] = SAMPLE_SERVICEWH_SET[seed % SAMPLE_SERVICEWH_SET.length];
   items.push({ rid:'rs0', kind:'service', svcId:'', part: svcPart, brand: svcBrand, type: svcType, name: svcName, qty:1, status:'done' });
+  items.forEach((it, i) => { if (i >= doneLines) it.status = 'pending'; });
   return items;
 }
 // 5 topics: 2 carry their own sub-items (their start/end/done are derived from those subs, matching what persistPlan() would
 // have computed), 3 are plain leaf topics - so sample data exercises both shapes the Gantt/tracker actually have to handle,
 // not just one.
-function sampleActionPlanSteps(dayOffset){
+// The topics share the contract period evenly. Whatever should have ended before today is done, except the latest one when `late` (= an overdue step).
+function sampleActionPlanSteps(start, end, late){
   const SUB_DEFS = { 1:['จัดทำใบสั่งซื้ออุปกรณ์', 'ตรวจรับอุปกรณ์เข้าคลัง', 'ตรวจสอบสภาพและทดสอบเบื้องต้น'], 3:['เดินสายสัญญาณหลัก', 'เชื่อมต่ออุปกรณ์เข้าระบบ'] };
-  return PROJECT_SAMPLE_PLAN_STEPS.map((title, si) => {
-    const owner = PLAN_OWNERS[si % PLAN_OWNERS.length];
-    const subTitles = SUB_DEFS[si];
-    if (subTitles){
-      const subs = subTitles.map((t, j) => ({ title: t, owner, start: dayOffset(-100 + si * 15 + j * 2), end: dayOffset(-100 + si * 15 + j * 2 + 1), done:true }));
-      return { title, owner, start: subs[0].start, end: subs[subs.length - 1].end, done:true, subs };
-    }
-    return { title, owner, start: dayOffset(-100 + si * 15), end: dayOffset(-90 + si * 15), done:true, subs:[] };
+  const today = todayStr(), span = daysBetween(start, end) + 1, at = part => isoAddDays(start, Math.floor(span * part));
+  const step = (title, owner, from, to) => { const e = isoAddDays(at(to), -1); return { title, owner, start: at(from), end: e, done: e < today }; };
+  const plan = PROJECT_SAMPLE_PLAN_STEPS.map((title, si) => {
+    const owner = PLAN_OWNERS[si % PLAN_OWNERS.length], subTitles = SUB_DEFS[si] || [], n = subTitles.length;
+    return { ...step(title, owner, si / 5, (si + 1) / 5), subs: subTitles.map((t, j) => step(t, owner, (si + j / n) / 5, (si + (j + 1) / n) / 5)) };
   });
+  const leaves = plan.flatMap(t => t.subs.length ? t.subs : [t]), last = leaves.filter(l => l.done).pop();
+  if (late && last) last.done = false;
+  plan.forEach(t => { if (t.subs.length) t.done = t.subs.every(x => x.done); });
+  return plan;
+}
+// Service cases, appointments and trips of the full set. Every case belongs to a sample customer AND a sample job: that is how the delete button finds it,
+// because the rules allow no `sample` field on a case. `ago` = opened that many working days ago (the SLA is 7), `job` = position among the 10 sample jobs
+// (0-4 sales, 5-9 projects), log = [working days ago, text]. All assigned to whoever pressed the button, so nobody else gets work from it.
+const SAMPLE_CASE_DEFS = [
+  { ago:0, job:3, kind:'Hardware', channel:'โทรศัพท์', name:'อุปกรณ์เปิดไม่ติดหลังไฟดับ', detail:'ไฟดับเมื่อเช้า พอไฟมาแล้วเครื่องไม่ทำงาน ไฟหน้าเครื่องไม่ติด', log:[] },
+  { ago:1, job:6, kind:'Software', channel:'LINE', name:'เข้าโปรแกรมตั้งค่าไม่ได้', detail:'ใส่รหัสผ่านแล้วขึ้นข้อความผิดพลาด ลองเปลี่ยนเครื่องแล้วยังไม่ได้', log:[] },
+  { ago:2, job:5, kind:'Software', channel:'อีเมล', name:'ระบบไม่บันทึกภาพย้อนหลัง', detail:'ดูภาพสดได้ปกติ แต่เปิดดูย้อนหลังของเมื่อวานไม่ได้', log:[[1, 'ตรวจทางไกลแล้ว พื้นที่จัดเก็บเต็ม กำลังปรับการตั้งค่า']] },
+  { ago:6, job:5, kind:'Hardware', channel:'แจ้งหน้างาน', name:'ภาพจากกล้องไม่ชัดตอนกลางคืน', detail:'กล้องหน้าประตูทางเข้าภาพมัวหลัง 18:00 น.', log:[[5, 'เข้าตรวจหน้างาน ทำความสะอาดเลนส์แล้ว อาการดีขึ้นบางส่วน'], [2, 'สั่งอะไหล่ทดแทนแล้ว รอรับของ']] },
+  { ago:10, job:4, kind:'Hardware', channel:'โทรศัพท์', name:'สวิตช์ดับเป็นช่วง ๆ', detail:'สัญญาณหลุดวันละ 2-3 ครั้ง ครั้งละประมาณ 5 นาที', log:[[8, 'เปลี่ยนสายไฟแล้ว ยังพบอาการเดิม'], [3, 'รอผู้ขายยืนยันการเปลี่ยนเครื่องตามประกัน']] },
+  { ago:14, job:9, kind:'Hardware', channel:'โทรศัพท์', name:'ตั้งค่าอุปกรณ์ใหม่หลังย้ายห้อง', detail:'ย้ายห้องทำงานไปชั้น 3 ต้องการให้ตั้งค่าและทดสอบอุปกรณ์อีกครั้ง', log:[[12, 'นัดเข้าหน้างานแล้ว']],
+    closed:10, cause:'ย้ายจุดติดตั้ง สายสัญญาณเดิมยาวไม่พอ', solution:'เดินสายใหม่ ตั้งค่าและทดสอบร่วมกับลูกค้าแล้ว' },
+];
+// [days from today, time, title, customer index, mode, place or link]
+const SAMPLE_APPOINTMENT_DEFS = [
+  [0, '10:00', 'ประชุมติดตามความคืบหน้าโครงการ', 0, 'online', 'https://example.com/meeting'],
+  [1, '13:30', 'สำรวจหน้างานก่อนติดตั้ง', 1, 'visit', 'อาคารสำนักงานตัวอย่าง ชั้น 2'],
+  [4, '09:30', 'นำเสนออุปกรณ์รุ่นใหม่', 2, 'visit', 'ห้องประชุมตัวอย่าง'],
+  [9, '14:00', 'ตรวจรับงานร่วมกับลูกค้า', 0, 'visit', 'หน้างานตัวอย่าง'],
+];
+// [days ago, from, to, customer index, task, km, toll, parking, round trip]
+const SAMPLE_TRAVEL_DEFS = [
+  [1, 'สำนักงาน', 'ลูกค้าตัวอย่าง (กรุงเทพฯ)', 0, 'ติดตั้งอุปกรณ์', 24, 50, 40, true],
+  [3, 'สำนักงาน', 'เทศบาลนครตัวอย่าง', 1, 'สำรวจหน้างาน', 65, 0, 0, true],
+  [6, 'สำนักงาน', 'โรงพยาบาลตัวอย่าง', 2, 'แก้ไขปัญหา', 18, 0, 60, false],
+  [12, 'สำนักงาน', 'ลูกค้าตัวอย่าง (กรุงเทพฯ)', 0, 'ส่งมอบงาน', 24, 50, 0, false],
+];
+function workdaysAgo(n){ let d = todayStr(); while (n > 0){ d = isoAddDays(d, -1); if (isWorkday(d)) n--; } return d; }
+async function seedSampleCases(jobs){
+  for (const c of SAMPLE_CASE_DEFS){
+    const p = jobs[c.job], cus = SAMPLE_CUSTOMER_DEFS.find(x => x[0] === p.customerName), eq = jobEquipment(p.items)[0], me = myDisplayName();
+    const openDate = workdaysAgo(c.ago), at = day => day === todayStr() ? new Date().toISOString() : day + 'T03:00:00.000Z', ref = db.collection(COL.cases).doc();
+    await commitNewCase(ref, {
+      name:`[ตัวอย่าง] ${c.name}`, customerId: p.customerId, customerName: p.customerName, contact: cus[4], phone: cus[5], kind: c.kind, detail: c.detail, channel: c.channel,
+      projectId: p.id, projectLabel: caseProjectLabel(p), equipKey: eq.key, equipLabel: caseEquipLabel(eq.name, eq.serial), serial: eq.serial, warrantyExpiry: projectWarranty(p).expiry || '',
+      assigneeUid: currentUserUid, assigneeName: me, status:'new', openDate, createdBy: currentUserUid, createdByName: me, createdAt: at(openDate), updatedAt: at(openDate)
+    }, null, newCaseRef());
+    if (!c.log.length) continue;   // still "รับเรื่อง"
+    const batch = db.batch();
+    c.log.forEach(([ago, text]) => batch.set(ref.collection('updates').doc(), { at: at(workdaysAgo(ago)), by: currentUserUid, byName: me, text, photoCount: 0 }));
+    const day = c.closed && workdaysAgo(c.closed);
+    batch.update(ref, day ? { status:'closed', closedAt: at(day), closedDate: day, closedBy: currentUserUid, closedByName: me, cause: c.cause, solution: c.solution, dueDate: addWorkdays(openDate, CASE_SLA_DAYS), updatedAt: at(day) } : { status:'doing' });
+    await batch.commit();
+  }
+}
+async function seedSampleCalendarAndTravel(custRefs){
+  const own = { sample:true, createdBy: currentUserUid, createdAt: new Date().toISOString() }, ops = [];
+  SAMPLE_APPOINTMENT_DEFS.forEach(([days, time, title, c, mode, where]) => ops.push(b => b.set(db.collection(COL.appointments).doc(), {
+    title:`[ตัวอย่าง] ${title}`, date: isoAddDays(todayStr(), days), time, customerId: custRefs[c].id, customerName: custRefs[c].name, mode,
+    location: mode === 'visit' ? where : '', link: mode === 'online' ? where : '', meetingId:'', passcode:'', ...own })));
+  SAMPLE_TRAVEL_DEFS.forEach(([ago, fromLocation, toLocation, c, task, distanceKm, tollFee, parkingFee, roundTrip]) => {
+    const date = isoAddDays(todayStr(), -ago);
+    ops.push(b => b.set(db.collection(COL.travel).doc(), {
+      date, fromLocation, toLocation, customerName: custRefs[c].name, task, distanceKm, rate: TRAVEL_RATE_PER_KM, tollFee, parkingFee, otherFee:0, total: travelRowTotal(distanceKm, tollFee, parkingFee, 0),
+      name:`${fmtDate(date)} ${fromLocation} → ${toLocation}`, roundTrip, ...(roundTrip ? { returnTollFee: tollFee, returnParkingFee:0, returnOtherFee:0 } : {}), ...own }));
+  });
+  await commitInChunks(ops);
 }
 $('projectsAddSampleBtn').addEventListener('click', () => {
   if (currentUserRole !== 'admin') return;   // the button is admin-only visually; this is the matching JS-side guard (defense-in-depth - the rules don't gate pm_projects/pm_customers creation by role)
   const names = new Set([...SALE_SAMPLE_DEFS, ...PROJECT_SAMPLE_DEFS.map(d => d[0])].map(n => `[ตัวอย่าง] ${n}`));
   if (data.projects.some(p => names.has(p.name))){ toast('มีข้อมูลตัวอย่างชุดนี้อยู่แล้ว'); return; }
-  confirmAction('เพิ่มข้อมูลตัวอย่างชุดเต็ม (ซื้อขาย 5, โครงการ 5, แผนดำเนินการครบ, ลูกค้า 3, โกดังสินค้า 5, โกดังบริการ 5) ใช่หรือไม่?', async () => {
+  confirmAction('เพิ่มข้อมูลตัวอย่างชุดเต็ม (ซื้อขาย 5, โครงการ 5 พร้อมแผนดำเนินการ, เคสบริการ 6, นัดหมาย 4, ค่าเดินทาง 4, ลูกค้า 3, โกดังสินค้า 5, โกดังบริการ 5) ใช่หรือไม่? ทุกคนในทีมจะเห็นเคสตัวอย่างด้วย ลบได้ที่เมนูถังขยะ', async () => {
+    $('projectsAddSampleBtn').disabled = true;
     setSync('saving');
     try{
       const now = new Date().toISOString();
-      const dayOffset = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+      const dayOffset = n => isoAddDays(todayStr(), n), jobs = [];   // jobs: the 10 records as written, for the cases
 
       const custRefs = [];
       for (const [name, type, taxId, address, contactName, contactPhone] of SAMPLE_CUSTOMER_DEFS){
@@ -4631,50 +4694,53 @@ $('projectsAddSampleBtn').addEventListener('click', () => {
         }
       };
 
-      // 5 ซื้อขาย - no Action Plan / installments (a sale has neither); every item line is already 'done' so the row is
-      // ready to test "ปิดงาน" on immediately.
+      // 5 ซื้อขาย - no Action Plan / installments (a sale has neither). A job nothing was done on yet has no photos either.
       for (let i = 0; i < SALE_SAMPLE_DEFS.length; i++){
         const cust = custRefs[i % custRefs.length];
-        const items = sampleItemLines(i);
+        const items = sampleItemLines(i, SALE_SAMPLE_LINES[i]), n = SALE_SAMPLE_LINES[i] ? 1 : 0;
         const saleRef = db.collection(COL.projects).doc();
-        await saleRef.set({
+        const sale = {
           jobType:'sale', docNo:`SO-SAMPLE-${i + 1}`, name:`[ตัวอย่าง] ${SALE_SAMPLE_DEFS[i]}`,
           customerId: cust.id, customerName: cust.name, companyId,
-          poNo:`PO-2569-20${i + 1}`, startDate: dayOffset(-30 + i), endDate: dayOffset(-30 + i),
+          poNo:`PO-2569-20${i + 1}`, startDate: dayOffset(-2 - i * 12), endDate: dayOffset(-2 - i * 12),
           installLocation:'สถานที่ติดตั้งตัวอย่าง', warrantyMonths:12, notes:'ข้อมูลตัวอย่างสำหรับทดสอบระบบ',
-          items, photoSets:['equipment', 'install'], photoCounts:{ equipment:1, install:1 },
+          items, photoSets:['equipment', 'install'], photoCounts:{ equipment:n, install:n },
           sample:true, createdBy: currentUserUid, createdAt: now
-        });
-        await addSamplePhotos(saleRef.id, items);
+        };
+        await saleRef.set(sale); jobs.push({ id: saleRef.id, ...sale });
+        if (n) await addSamplePhotos(saleRef.id, items);
       }
 
-      // 5 โครงการ - full Action Plan, one installment short of the last (ready to hand over the final one via "ส่งงาน")
+      // 5 โครงการ - see PROJECT_SAMPLE_DEFS: one with an overdue step, one ending soon, one not started, one without a plan, one ended with its last installment left
       for (let i = 0; i < PROJECT_SAMPLE_DEFS.length; i++){
-        const [name, total] = PROJECT_SAMPLE_DEFS[i];
+        const [name, total, from, to, delivered, lines, special] = PROJECT_SAMPLE_DEFS[i], n = lines ? 1 : 0;
         const cust = custRefs[i % custRefs.length];
-        const items = sampleItemLines(i + 2);   // offset from the sales' own rotation so the two lists don't show identical lines
-        const delivered = total - 1;
+        const items = sampleItemLines(i + 2, lines);   // offset from the sales' own rotation so the two lists don't show identical lines
         const deliveries = Array.from({ length: delivered }, (_, k) => ({
-          no: k + 1, total, date: dayOffset(-90 + k * 20), note: `ส่งมอบงวดที่ ${k + 1}`,
+          no: k + 1, total, date: dayOffset(from + (k + 1) * 15), note: `ส่งมอบงวดที่ ${k + 1}`,
           by: currentUserUid, byName: currentUserName || currentUserEmail || '', at: now
         }));
-        const plan = sampleActionPlanSteps(dayOffset);
+        const plan = special === 'noplan' ? [] : sampleActionPlanSteps(dayOffset(from), dayOffset(to), special === 'late');
         const projRef = db.collection(COL.projects).doc();
-        await projRef.set({
+        const proj = {
           jobType:'project', docNo:`PJ-SAMPLE-${i + 1}`, name:`[ตัวอย่าง] ${name}`,
           customerId: cust.id, customerName: cust.name, companyId,
-          contractNo:`CT-2569-00${i + 1}`, poNo:`PO-2569-10${i + 1}`, startDate: dayOffset(-100), endDate: dayOffset(-10),
+          contractNo:`CT-2569-00${i + 1}`, poNo:`PO-2569-10${i + 1}`, startDate: dayOffset(from), endDate: dayOffset(to),
           installLocation:'สถานที่ติดตั้งตัวอย่าง', warrantyMonths:12, notes:'ข้อมูลตัวอย่างสำหรับทดสอบระบบ',
           items, plan, installmentTotal: total, installmentNo: delivered, deliveries,
-          photoCounts:{ equipment:1, install:1 }, sample:true, createdBy: currentUserUid, createdAt: now
-        });
-        await addSamplePhotos(projRef.id, items);
+          photoCounts:{ equipment:n, install:n }, sample:true, createdBy: currentUserUid, createdAt: now
+        };
+        await projRef.set(proj); jobs.push({ id: projRef.id, ...proj });
+        if (n) await addSamplePhotos(projRef.id, items);
       }
+      await seedSampleCalendarAndTravel(custRefs);
+      await seedSampleCases(jobs);
 
-      logAudit('เพิ่มข้อมูลตัวอย่าง', 'ตัวอย่างชุดเต็ม', `ซื้อขาย 5, โครงการ 5, ลูกค้า 3, โกดังสินค้า 5, โกดังบริการ 5, รูปภาพ ${photoCount} รูป`);
+      logAudit('เพิ่มข้อมูลตัวอย่าง', 'ตัวอย่างชุดเต็ม', `ซื้อขาย 5, โครงการ 5, เคสบริการ 6, นัดหมาย 4, ค่าเดินทาง 4, ลูกค้า 3, โกดังสินค้า 5, โกดังบริการ 5, รูปภาพ ${photoCount} รูป`);
       toast('เพิ่มข้อมูลตัวอย่างแล้ว');
       setSync('ok');
     }catch(err){ setSync('error'); toast(err && err.message ? err.message : 'เพิ่มไม่สำเร็จ'); }
+    $('projectsAddSampleBtn').disabled = false;
   }, 'เพิ่มข้อมูลตัวอย่าง');
 });
 
@@ -8288,14 +8354,39 @@ $('trashTypeFilter').addEventListener('change', renderTrash);
 // normal Trash purge which only ever acts on already-soft-deleted rows). pm_photos has no Trash concept of its own (it's never soft-
 // deleted), but is included here too so a sample project's own handover photos (see projectsAddSampleBtn) don't outlive the project
 // itself as orphaned rows. Audit-log rows written while seeding are immutable by rule and are deliberately left alone.
-const SAMPLE_DATA_COLS = ['pm_companies', 'pm_customers', 'pm_warehouse', 'pm_serviceWarehouse', 'pm_projects', 'pm_pendingRoles', 'pm_photos'];
+const SAMPLE_DATA_COLS = ['pm_companies', 'pm_customers', 'pm_warehouse', 'pm_serviceWarehouse', 'pm_projects', 'pm_pendingRoles', 'pm_photos', 'pm_appointments', 'pm_travelExpenses'];
+// Cases and customer QRs carry no tag (the rules refuse unknown fields): those of a sample customer or a sample job are sample data, also the ones somebody
+// opened by hand to try things out. Runs before the customers and jobs go, so a failed run can simply be repeated.
+// A tagged customer, job or company whose name no longer starts with [ตัวอย่าง] was turned into a real one: it stays, with its cases, QR and photos.
+const stillSample = d => String(d.data().name || '').startsWith('[ตัวอย่าง]');
+async function deleteSampleCases(){
+  const find = async (col, field, value) => (await db.collection(col).where(field, '==', value).get()).docs;
+  const [customers, jobs] = (await Promise.all([COL.customers, COL.projects].map(col => find(col, 'sample', true)))).map(docs => docs.filter(stillSample));
+  const cusIds = new Set(customers.map(d => d.id)), jobIds = new Set(jobs.map(d => d.id));
+  const all = await Promise.all([...customers.map(d => find(COL.cases, 'customerId', d.id)), ...jobs.map(d => find(COL.cases, 'projectId', d.id))]);
+  const forms = (await Promise.all(jobs.map(d => find(COL.caseForms, 'projectId', d.id)))).flat();
+  // a case that also points at a real customer or a real job is real
+  const caseIds = [...new Set(all.flat().filter(d => { const c = d.data(); return (!c.customerId || cusIds.has(c.customerId)) && (!c.projectId || jobIds.has(c.projectId)); }).map(d => d.id))], ops = [];
+  const drop = async (ref, subs) => { for (const sub of subs) (await ref.collection(sub).get()).docs.forEach(d => ops.push(b => b.delete(ref.collection(sub).doc(d.id)))); };
+  for (const id of caseIds){ const ref = db.collection(COL.cases).doc(id); await drop(ref, ['updates', 'photos']); ops.push(b => b.delete(ref)); }
+  for (const f of forms){
+    (await find(COL.caseRequests, 'k', f.id)).forEach(d => ops.push(b => b.delete(db.collection(COL.caseRequests).doc(d.id))));
+    await drop(db.collection(COL.caseForms).doc(f.id), ['serials']);
+  }
+  await commitInChunks(ops);
+  await commitInChunks(forms.map(f => b => b.delete(db.collection(COL.caseForms).doc(f.id))));   // after its serials: their delete rule reads the form
+  return caseIds.length + forms.length;
+}
 $('deleteSampleDataBtn').addEventListener('click', () => {
-  confirmAction('ลบข้อมูลตัวอย่างทั้งหมดถาวร (บริษัท/ลูกค้า/โกดัง/ซื้อขาย-โครงการ/คำเชิญ/รูปภาพ ที่มีแท็ก "ตัวอย่าง" ทั้งในและนอกถังขยะ) กู้คืนไม่ได้ ใช่หรือไม่?', async () => {
+  if ($('projectsAddSampleBtn').disabled){ toast('กำลังเพิ่มข้อมูลตัวอย่าง กรุณารอสักครู่'); return; }
+  confirmAction('ลบข้อมูลตัวอย่างทั้งหมดถาวร (บริษัท/ลูกค้า/โกดัง/ซื้อขาย-โครงการ/คำเชิญ/รูปภาพ/นัดหมาย/ค่าเดินทาง ที่มีแท็ก "ตัวอย่าง" รวมถึงเคสบริการและ QR ของลูกค้าหรืองานตัวอย่าง ทั้งในและนอกถังขยะ) กู้คืนไม่ได้ ใช่หรือไม่? ลูกค้าหรืองานที่เปลี่ยนชื่อจนไม่มี [ตัวอย่าง] แล้วจะไม่ถูกลบ', async () => {
     setSync('saving');
     try{
-      let total = 0;
+      let total = await deleteSampleCases();
+      const keptJobs = new Set((await db.collection(COL.projects).where('sample', '==', true).get()).docs.filter(d => !stillSample(d)).map(d => d.id));
       for (const col of SAMPLE_DATA_COLS){
-        const snap = await db.collection(col).where('sample', '==', true).get();
+        const snap = { docs: (await db.collection(col).where('sample', '==', true).get()).docs.filter(d =>
+          [COL.customers, COL.projects, COL.companies].includes(col) ? stillSample(d) : col !== COL.photos || !keptJobs.has(d.data().projectId)) };
         total += snap.docs.length;
         if (col === 'pm_warehouse'){   // a sample item is never actually linked to a stock effect (see projectsAddSampleBtn), so this
           // is normally a no-op, but sweeps up its `history` subcollection too in case a real job was linked to it afterward.
