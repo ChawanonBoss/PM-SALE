@@ -15,6 +15,7 @@ TX_SHIM = """() => { db.runTransaction = async fn => { const w = [];
 with serve_repo() as base, new_page(viewport={"width": 390, "height": 844}) as (page, errors):
     shot = lambda n: OUT and page.screenshot(path=os.path.join(OUT, n + '.png'), full_page=True)
     # ---- the public page ----
+    val = lambda sel: page.evaluate("s => document.querySelector(s).value", sel)
     sent, reply = [], {'status': 200, 'form': 200, 'open': True, 'job': False}
     looked = []
     def firestore(route):
@@ -38,11 +39,11 @@ with serve_repo() as base, new_page(viewport={"width": 390, "height": 844}) as (
     reply['form'] = 200; reply['open'] = True; page.click('#retry'); page.wait_for_selector('#formPage:visible')
     assert page.inner_text('#customerName') == NAME and page.locator('input#customerName').count() == 0, "the name is shown as text and can't be edited"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.click('#send'); assert all(page.is_visible(f'#{i}Err') for i in ('contactName', 'phone', 'kind', 'name', 'detail')) and page.evaluate("document.activeElement.id") == 'contactName' and page.locator('[aria-invalid=true]').count() == 5, 'every empty field says so'
-    assert not page.is_visible('#projectRow'); page.fill('#serial', 'SN-42'); page.press('#serial', 'Tab'); page.wait_for_timeout(100); assert not looked and page.is_editable('#equip'), "a QR without a job has nothing to look up"; page.fill('#serial', '')
+    page.click('#send'); assert all(page.is_visible(f'#{i}Err') for i in ('contactName', 'phone', 'kind', 'serial', 'name', 'detail')) and page.evaluate("document.activeElement.id") == 'contactName' and page.locator('[aria-invalid=true]').count() == 6, 'every empty field says so'
+    assert not page.is_visible('#projectRow'); page.fill('#serial', 'SN-42'); page.press('#serial', 'Tab'); page.wait_for_timeout(100); assert not looked and not page.is_visible('#equipRow'), "a QR without a job has nothing to look up"
     page.check('input[value=Software]', force=True)
-    vals = {'contactName': 'คุณเอ', 'phone': '1234', 'name': 'เน็ตใช้ไม่ได้', 'detail': 'ไฟไม่ติด\n<img src=x onerror="window.__pwned=1">', 'equip': 'SN-42'}
-    for k, v in vals.items(): page.fill('#' + k, v)
+    vals = {'contactName': 'คุณเอ', 'phone': '1234', 'name': 'เน็ตใช้ไม่ได้', 'detail': 'ไฟไม่ติด\n<img src=x onerror="window.__pwned=1">', 'equip': ''}
+    for k, v in vals.items(): k == 'equip' or page.fill('#' + k, v)
     assert page.locator('[aria-invalid=true]').count() == 1, 'a fixed field loses its message'
     page.click('#send'); assert 'เบอร์โทร' in page.inner_text('#phoneErr') and page.evaluate("document.activeElement.id") == 'phone' and not page.is_visible('#nameErr') and not sent
     page.fill('#phone', '02-000-0000'); vals['phone'] = '02-000-0000'; shot('form')
@@ -52,7 +53,8 @@ with serve_repo() as base, new_page(viewport={"width": 390, "height": 844}) as (
     reply['status'] = 200; page.click('#send'); page.wait_for_selector('#donePage:visible'); shot('done')
     bodies = [json.loads(r.post_data) for r in sent]; w = bodies[-1]['writes'][0]
     f = {k: v['stringValue'] for k, v in w['update']['fields'].items()}
-    assert set(f) == {*vals, 'customerName', 'k', 'ref', 'status', 'kind', 'serial', 'projectId', 'projectLabel'} and f['kind'] == 'Software' and f['serial'] == f['projectId'] == f['projectLabel'] == '' and f['customerName'] == NAME and all(f[k] == v for k, v in vals.items()) and f['k'] == KEY and f['status'] == 'new'
+    assert set(f) == {*vals, 'customerName', 'k', 'ref', 'status', 'kind', 'serial', 'projectId', 'projectLabel'} and f['kind'] == 'Software' and f['serial'] == 'SN-42' and f['projectId'] == f['projectLabel'] == '' and f['customerName'] == NAME and all(f[k] == v for k, v in vals.items()) and f['k'] == KEY and f['status'] == 'new'
+    f.update(equip='SN-42', serial='')   # a report sent before 1.31.4: the customer could type the equipment
     assert w['updateTransforms'] == [{'fieldPath': p, 'setToServerValue': 'REQUEST_TIME'} for p in ('at', 'waitingAt')] and w['currentDocument'] == {'exists': False} and len(bodies[-1]['writes']) == 1
     ids = [b['writes'][0]['update']['name'].split('/')[-1] for b in bodies]
     assert len(set(ids)) == 3 and all(len(i) == 20 and i.isalnum() for i in ids) and '/pm_caseRequests/' in w['update']['name']
@@ -60,15 +62,25 @@ with serve_repo() as base, new_page(viewport={"width": 390, "height": 844}) as (
     page.click('#again'); assert page.input_value('#name') == '' and page.locator('input[name=kind]:checked').count() == 0
     # a QR made for a job: the job is shown, a serial number of that job fills in the equipment
     reply['job'] = True; visit(); assert page.inner_text('#projectLabel') == JOB and page.locator('#projectRow i').count() == 0
-    page.fill('#serial', 'XX-1'); page.press('#serial', 'Tab'); page.wait_for_timeout(150); assert 'ไม่พบ' in page.inner_text('#serialHint') and page.is_editable('#equip')
-    page.fill('#serial', 'sn 42'); page.wait_for_timeout(1000); assert page.input_value('#equip') == EQUIP and not page.is_editable('#equip') and len(looked) == 2, "found while typing, without leaving the field"; shot('form_job')
-    page.fill('#serial', 'sn 4'); assert page.input_value('#equip') == '' and page.is_editable('#equip'), "another serial, another device"
+    page.fill('#serial', 'XX-1'); page.press('#serial', 'Tab'); page.wait_for_timeout(150); assert 'ไม่พบ' in page.inner_text('#serialHint') and val('#equip') == '' and page.evaluate("$('equip').tagName") == 'OUTPUT', "the equipment is never typed"; shot('form_unknown')
+    page.fill('#serial', 'sn 42'); page.wait_for_timeout(1000); assert val('#equip') == EQUIP and len(looked) == 2, "found while typing, without leaving the field"; shot('form_job')
+    page.fill('#serial', 'sn 4'); assert val('#equip') == '', "another serial, another device"
     page.fill('#contactName', 'a'); page.fill('#phone', '0800000000'); page.fill('#name', 'b'); page.fill('#detail', 'c'); page.click('#send'); assert page.evaluate("document.activeElement.name") == 'kind' and page.is_visible('#kindErr'); page.check('input[value=Hardware]', force=True); page.fill('#serial', 'SN-42'); page.click('#send'); page.wait_for_selector('#donePage:visible')
     g = {k: v['stringValue'] for k, v in json.loads(sent[-1].post_data)['writes'][0]['update']['fields'].items()}
     assert g['equip'] == EQUIP and g['serial'] == 'SN-42' and g['kind'] == 'Hardware' and g['projectId'] == 'p1' and g['projectLabel'] == JOB, "pressing send at once still waits for the lookup"
+    # "ติดต่อกลับ": nothing about the device is asked or sent, everything else still is
+    page.click('#again'); assert page.is_checked('input[value=report]') and page.is_visible('#serialRow')
+    page.fill('#serial', 'SN-42'); page.press('#serial', 'Tab'); page.wait_for_timeout(150); n = len(sent); page.check('input[value=callback]', force=True)
+    assert not page.is_visible('#serialRow') and not page.is_visible('#equipRow'); page.click('#send')
+    assert [i for i in ('contactName', 'phone', 'kind', 'serial', 'name', 'detail') if page.locator(f'#{i}Err:not([hidden])').count()] == ['contactName', 'phone', 'kind', 'name', 'detail'] and len(sent) == n; shot('form_callback')
+    page.fill('#contactName', 'a'); page.fill('#phone', '0800000000'); page.check('input[value=Hardware]', force=True); page.fill('#name', 'จำรุ่นไม่ได้'); page.fill('#detail', 'c'); page.click('#send'); page.wait_for_selector('#donePage:visible')
+    g = {k: v['stringValue'] for k, v in json.loads(sent.pop().post_data)['writes'][0]['update']['fields'].items()}
+    assert g['name'] == 'ขอให้ติดต่อกลับ: จำรุ่นไม่ได้' and g['serial'] == g['equip'] == '' and set(g) == set(f), g
+    page.click('#again'); assert page.is_checked('input[value=report]') and page.is_visible('#equipRow')
+    page.click('#send'); assert 'ติดต่อกลับ' in page.inner_text('#serialErr')
     reply['job'] = False; visit(); page.check('input[value=Software]', force=True)
-    for k, v in vals.items(): page.fill('#' + k, v)
-    page.evaluate("document.getElementById('website').value = 'spam'"); page.click('#send'); page.wait_for_selector('#donePage:visible'); assert len(sent) == 4, "honeypot sends nothing"
+    for k, v in vals.items(): k == 'equip' or page.fill('#' + k, v)
+    page.fill('#serial', 'S'); page.evaluate("document.getElementById('website').value = 'spam'"); page.click('#send'); page.wait_for_selector('#donePage:visible'); assert len(sent) == 4, "honeypot sends nothing"
 
     # ---- staff side ----
     page.set_viewport_size({"width": 1400, "height": 900})

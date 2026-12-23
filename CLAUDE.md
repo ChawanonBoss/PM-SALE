@@ -126,6 +126,7 @@ all of them with no per-rule edits needed at all.
 - **Escape** asks before closing a window that has unsaved input (`hasUnsavedEdits()`); it compares a field's value at first focus with its value now. A form that keeps changes outside its fields (a picked photo, a removed row) needs
   its own check there. ยกเลิก buttons still close at once.
 - **Long text in an `.m-cards` cell** (1.31.1): the phone cell is a flex row, so a cell with several lines (`<b>` plus some `.cell-sub`) is squeezed into columns. Give it a class that sets `display:block` there, as `.case-req-text` does.
+- `report.html` starts with a choice (1.31.4): แจ้งปัญหา needs a serial number (an unknown one is accepted), ติดต่อกลับ hides serial and equipment and sends the subject with the prefix `ขอให้ติดต่อกลับ: ` (no extra field, so no rules change).
 - `report.html` shows each problem under its own field; the line above the button is only for sending errors.
 
 ## Keyboard, screen readers, address (1.30.2)
@@ -931,7 +932,7 @@ A top-level page (`tab-cases`, own rail icon because its overdue badge must alwa
     `handledAt`/`caseId`. The rule checks on every submission that the form is `open` and that `customerName` is the form's own; field names and sizes in `report.html` and the rule must change together.
   - **Serial lookup**: `pm_caseForms/<key>/serials/<SHA-256 of the serial>` `{equip}`. Public `get` only, so the holder of the link must know a serial to see its equipment name; never add anything else. Known gap: serials that run in sequence can be guessed one by one, which shows equipment names. Written only by an admin or the job's creator. `syncFormSerials()` keeps it
     equal to the job's equipment, after every save of the job (`syncJobSerials()`) and when its QR is shown. `caseSerialKey()` (index.html) and `serialKey()` (report.html) must normalise the same way.
-  - **The equipment field of the case form is read-only** (1.31.3): `findCaseSerial()` fills it from the job, else by name only from another visible job or the warehouse. Unknown serial = only the serial is saved. What a customer typed in the report, or an older case holds, stays until the serial is changed.
+  - **The equipment field of the case form is read-only** (1.31.3): `findCaseSerial()` fills it from the job, else by name only from another visible job or the warehouse. Unknown serial = only the serial is saved. The customer form does the same since 1.31.4 (`<output id="equip">`, hidden for a QR without a job). What a customer typed in an earlier report, or an older case holds, stays until the serial is changed.
   - **Locked (user's decision, admins included)**: a case accepted from a report keeps its number, customer, contact, mobile number and channel, and the job when the QR has one (`qrProjectId`). The form disables them and
     `pmCaseStartsLocked()`/`pmCaseStaysLocked()` in the rules enforce it, so accepting copies the report word for word. `customerId` is only an internal link and may still be filled in. A wrong phone number goes into the progress log. Cases staff open themselves are not locked.
   - A resend after a lost connection has the same `ref`: accepting the second one is refused because that case number exists.
