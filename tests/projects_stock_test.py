@@ -124,8 +124,11 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
     page.evaluate("db.collection('pm_warehouse').doc('w1').update({ quantity: 3 })"); page.wait_for_timeout(150)
     page.select_option(sel(1), 'S5'); assert 'S4' in page.evaluate("[...document.querySelectorAll('#prjItemsBody tr:first-child td:nth-child(6) select')[1].options].map(o => o.value)"), "the saved one can be picked again"
     page.click('#projectSaveBtn'); page.wait_for_timeout(150); msg = page.inner_text('#confirmModalMsg'); assert 'ตัด SN: S5' in msg and 'คืน SN: S4' in msg and 'ชิ้น' not in msg, msg
-    page.click('#confirmModalOkBtn'); page.wait_for_timeout(500); assert W('w1')['quantity'] == 3 and sorted(W('w1')['serials']) == ['S1', 'S3', 'S4'] and P()['items'][0]['serials'] == ['S2', 'S5']
-    page.click('#salesBody tr:has-text("ขายสวิตช์")'); page.click('#prjViewEditBtn'); page.select_option(sel(1), 'S4'); page.click('#projectSaveBtn'); page.wait_for_timeout(150); page.click('#confirmModalOkBtn'); page.wait_for_timeout(500)
+    page.click('#confirmModalOkBtn'); page.wait_for_timeout(500); assert page.evaluate("sortSerials(['SN-10', 'SN-2', 'sn-1', 'A-006', 'A-001'])") == ['A-001', 'A-006', 'sn-1', 'SN-2', 'SN-10'] and W('w1')['quantity'] == 3 and sorted(W('w1')['serials']) == ['S1', 'S3', 'S4'] and P()['items'][0]['serials'] == ['S2', 'S5']
+    page.click('#salesBody tr:has-text("ขายสวิตช์")'); page.click('#prjViewEditBtn')
+    page.evaluate("db.collection('pm_warehouse').doc('w1').update({ serials: ['S3', 'S4', 'S1'] })"); page.wait_for_timeout(150); page.evaluate('renderItemRows()')   # a returned one sits at the end
+    assert page.evaluate("[...document.querySelectorAll('#prjItemsBody tr:first-child td:nth-child(6) select')[1].options].map(o => o.value)") == ['', 'S1', 'S3', 'S4', 'S5'], 'listed in order'
+    page.select_option(sel(1), 'S4'); page.click('#projectSaveBtn'); page.wait_for_timeout(150); page.click('#confirmModalOkBtn'); page.wait_for_timeout(500)
     assert sorted(W('w1')['serials']) == ['S1', 'S3', 'S5'] and P()['items'][0]['serials'] == ['S2', 'S4']
 
     # ---------------- editing an already-saved job: removing a line gives its stock back at the NEXT save, not instantly ----------------

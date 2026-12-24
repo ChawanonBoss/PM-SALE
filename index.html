@@ -2220,7 +2220,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.31.5';
+const APP_VERSION = '1.31.6';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -4115,6 +4115,8 @@ function pickedElsewhere(i, whId){
   editingItems.forEach((r, k) => { if (k !== i && r.whId === whId) r.serials.forEach(sn => sn && taken.add(sn)); });
   return taken;
 }
+// The warehouse keeps serials in the order they came back, so every list of them is sorted when shown: 2 before 10, whatever the digits.
+const sortSerials = list => [...(list || [])].sort((a, b) => String(a).localeCompare(String(b), 'en', { numeric: true, sensitivity: 'base' }));
 // What a saved job took is no longer in the warehouse, so its own lines as last saved count as available to this form too: otherwise a saved serial
 // has no option to show and its box looks empty, and the quantity already taken reads as more than there is.
 const savedLinesOf = whId => editingOrigItems.filter(r => r.whId === whId);
@@ -4138,7 +4140,7 @@ function renderItemRows(){
     else {
       const taken = pickedElsewhere(i, it.whId);
       ser = Array.from({ length: Math.min(it.qty, MAX_ITEM_SERIAL_BOXES) }, (_, k) => `<select onchange="setItemSerial(${i},${k},this.value)"><option value="">— เลือก SN —</option>`
-        + [...new Set([...pool, ...it.serials.filter(Boolean)])].filter(sn => sn === it.serials[k] || (!taken.has(sn) && !it.serials.some((x, kk) => kk !== k && x === sn)))
+        + sortSerials(new Set([...pool, ...it.serials.filter(Boolean)])).filter(sn => sn === it.serials[k] || (!taken.has(sn) && !it.serials.some((x, kk) => kk !== k && x === sn)))
             .map(sn => `<option value="${escapeHtml(sn)}" ${sn === it.serials[k] ? 'selected' : ''}>${escapeHtml(sn)}</option>`).join('') + `</select>`).join('');
     }
     return `
@@ -5718,7 +5720,7 @@ function openWarehouseForm(id){
   whTypeSel.reset(); whBrandSel.reset();
   whTypeSel.fill(w ? w.type : '');
   whBrandSel.fill(w ? w.brand : '');
-  editingSerials = w ? [...(w.serials || [])] : [];
+  editingSerials = w ? sortSerials(w.serials) : [];
   renderSerialInputs();
   closeModal('serialModal');
   openModal('warehouseModal');
@@ -6296,7 +6298,7 @@ async function openSerialModal(id){
   const w = data.warehouse.find(x => x.id === id);
   if (!w) return;
   serialModalItemId = id;
-  const serials = w.serials || [];
+  const serials = sortSerials(w.serials);
   $('serialModalTitle').textContent = w.name;
   $('serialModalSub').textContent = `${w.part ? 'Part ' + w.part + ' · ' : ''}${w.brand ? 'ยี่ห้อ ' + w.brand + ' · ' : ''}${w.type ? w.type + ' · ' : ''}จำนวนอุปกรณ์ ${fmtNum(w.quantity)} · บันทึก Serial Number แล้ว ${serials.length} รายการ`;
   $('serialModalNote').textContent = w.note ? 'หมายเหตุ: ' + w.note : '';
@@ -6398,7 +6400,7 @@ const EXPORTS = {
   equipment: () => (lastList.equipment || []).map(r => ({ 'เลขที่เอกสาร': r.project.docNo || '', 'ชื่องาน/โครงการ': r.project.name || '', 'ประเภทงาน': JOB_TYPES[jobTypeOf(r.project)], 'ลูกค้า': r.project.customerName || '',
     'สถานที่': r.location || '', 'เริ่มรับประกัน': r.months ? excelDate(r.start) : '', 'ประกัน (เดือน)': r.months || '', 'หมดประกัน': excelDate(r.expiry), 'สถานะประกัน': WARRANTY_LABEL[r.wstatus] || r.wstatus })),
   warehouse: () => (lastList.warehouse || []).map(w => ({ 'Part': w.part || '', 'ยี่ห้อ': w.brand || '', 'ประเภท': w.type || '', 'ชื่ออุปกรณ์': w.name || '', 'จำนวนคงเหลือ': Number(w.quantity) || 0,
-    'Serial Number': (w.serials || []).join('\n'), 'จำนวนครั้งที่เบิก/คืน': warehouseHistoryCount(w), 'หมายเหตุ': w.note || '' })),
+    'Serial Number': sortSerials(w.serials).join('\n'), 'จำนวนครั้งที่เบิก/คืน': warehouseHistoryCount(w), 'หมายเหตุ': w.note || '' })),
   serviceWarehouse: () => (lastList.serviceWarehouse || []).map(s => ({ 'Part': s.part || '', 'ซัพพลายเออร์': s.brand || '', 'ประเภทงาน': s.type || '', 'ชื่อบริการ': s.name || '', 'หมายเหตุ': s.note || '' })),
   customers: () => (lastList.customers || []).map(c => ({ 'ชื่อลูกค้า': c.name || '', 'ประเภท': CUSTOMER_TYPES[c.type] || CUSTOMER_TYPES.private, 'เลขที่ผู้เสียภาษี': c.type === 'gov' ? '' : (c.taxId || ''), 'ที่อยู่': c.address || '',
     'ผู้ติดต่อ': c.contactName || '', 'เบอร์ติดต่อ': c.contactPhone || '', 'จำนวนรายการ': projectCountForCustomer(c) })),
