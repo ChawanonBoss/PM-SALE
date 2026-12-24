@@ -2220,7 +2220,7 @@ const FIREBASE_CONFIG = {
   appId: "1:731171924728:web:f06be87f5f278d7f59a90d"
 };
 firebase.initializeApp(FIREBASE_CONFIG);
-const APP_VERSION = '1.31.4';
+const APP_VERSION = '1.31.5';
 const auth = firebase.auth();
 const db = firebase.firestore();
 const COL = {
@@ -4115,6 +4115,10 @@ function pickedElsewhere(i, whId){
   editingItems.forEach((r, k) => { if (k !== i && r.whId === whId) r.serials.forEach(sn => sn && taken.add(sn)); });
   return taken;
 }
+// What a saved job took is no longer in the warehouse, so its own lines as last saved count as available to this form too: otherwise a saved serial
+// has no option to show and its box looks empty, and the quantity already taken reads as more than there is.
+const savedLinesOf = whId => editingOrigItems.filter(r => r.whId === whId);
+const serialsFor = wh => [...new Set([...(wh.serials || []), ...savedLinesOf(wh.id).flatMap(r => r.serials).filter(Boolean)])];
 // สินค้า and บริการ are two separate tables (see the "+ เพิ่มสินค้า" / "+ เพิ่มบริการ" buttons) over the one flat editingItems array -
 // each row keeps its real index into that array (not its position within its own table) so the onchange handlers below still address
 // the right item after the split.
@@ -4127,14 +4131,14 @@ function renderItemRows(){
     const wh = it.whId ? data.warehouse.find(w => w.id === it.whId) : null;
     const opts = `<option value="">— เลือกอุปกรณ์จากโกดัง —</option>` + whs.map(w => `<option value="${w.id}" ${w.id === it.whId ? 'selected' : ''}>${escapeHtml(whLabel(w))}</option>`).join('')
       + (it.whId && !wh ? `<option value="${escapeHtml(it.whId)}" selected>${escapeHtml(it.part || '-')} (ไม่พบในโกดังแล้ว)</option>` : '');
-    const over = wh && it.qty > (Number(wh.quantity) || 0);
+    const over = wh && it.qty > (Number(wh.quantity) || 0) + savedLinesOf(wh.id).reduce((n, r) => n + (Number(r.qty) || 0), 0), pool = wh ? serialsFor(wh) : [];
     const hint = wh ? `<div class="cell-sub ${over ? 'over' : ''}">คงเหลือ ${fmtNum(wh.quantity)}${over ? ' — เกินจำนวนในโกดัง' : ''}</div>` : '';
     let ser;
-    if (!wh || !(wh.serials || []).length) ser = it.serials.length ? it.serials.map(escapeHtml).join('<br>') : '<span class="cell-sub">-</span>';
+    if (!pool.length) ser = it.serials.length ? it.serials.map(escapeHtml).join('<br>') : '<span class="cell-sub">-</span>';
     else {
       const taken = pickedElsewhere(i, it.whId);
       ser = Array.from({ length: Math.min(it.qty, MAX_ITEM_SERIAL_BOXES) }, (_, k) => `<select onchange="setItemSerial(${i},${k},this.value)"><option value="">— เลือก SN —</option>`
-        + wh.serials.filter(sn => sn === it.serials[k] || (!taken.has(sn) && !it.serials.some((x, kk) => kk !== k && x === sn)))
+        + [...new Set([...pool, ...it.serials.filter(Boolean)])].filter(sn => sn === it.serials[k] || (!taken.has(sn) && !it.serials.some((x, kk) => kk !== k && x === sn)))
             .map(sn => `<option value="${escapeHtml(sn)}" ${sn === it.serials[k] ? 'selected' : ''}>${escapeHtml(sn)}</option>`).join('') + `</select>`).join('');
     }
     return `

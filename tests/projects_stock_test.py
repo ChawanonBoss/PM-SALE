@@ -114,6 +114,20 @@ with new_page(viewport={"width": 1600, "height": 1000}) as (page, errors):
     assert 'ขายสวิตช์' in page.inner_text('#salesBody tr:has-text("ขายสวิตช์")') and 'ดำเนินการแล้ว' in page.inner_text('#salesBody tr:has-text("ขายสวิตช์")')
     assert page.evaluate("projectStatus(data.projects.find(p => p.name === 'ขายสวิตช์'))") == 'ended'
 
+    # ---------------- a saved job still shows its serials, although the warehouse no longer has them; one can be swapped ----------------
+    sel = lambda k: f"{R(1,6)} select >> nth={k}"
+    page.click('#salesBody tr:has-text("ขายสวิตช์")')
+    assert [page.input_value(sel(k)) for k in (0, 1)] == ['S2', 'S4'], "the read-only view shows the saved serials"
+    page.click('#prjViewEditBtn'); assert [page.input_value(sel(k)) for k in (0, 1)] == ['S2', 'S4']
+    page.evaluate("db.collection('pm_warehouse').doc('w1').update({ quantity: 1 })"); page.wait_for_timeout(150); page.evaluate("renderItemRows()")
+    assert 'เกิน' not in page.inner_text(R(1, 2)), "the two it already took are not counted as missing"
+    page.evaluate("db.collection('pm_warehouse').doc('w1').update({ quantity: 3 })"); page.wait_for_timeout(150)
+    page.select_option(sel(1), 'S5'); assert 'S4' in page.evaluate("[...document.querySelectorAll('#prjItemsBody tr:first-child td:nth-child(6) select')[1].options].map(o => o.value)"), "the saved one can be picked again"
+    page.click('#projectSaveBtn'); page.wait_for_timeout(150); msg = page.inner_text('#confirmModalMsg'); assert 'ตัด SN: S5' in msg and 'คืน SN: S4' in msg and 'ชิ้น' not in msg, msg
+    page.click('#confirmModalOkBtn'); page.wait_for_timeout(500); assert W('w1')['quantity'] == 3 and sorted(W('w1')['serials']) == ['S1', 'S3', 'S4'] and P()['items'][0]['serials'] == ['S2', 'S5']
+    page.click('#salesBody tr:has-text("ขายสวิตช์")'); page.click('#prjViewEditBtn'); page.select_option(sel(1), 'S4'); page.click('#projectSaveBtn'); page.wait_for_timeout(150); page.click('#confirmModalOkBtn'); page.wait_for_timeout(500)
+    assert sorted(W('w1')['serials']) == ['S1', 'S3', 'S5'] and P()['items'][0]['serials'] == ['S2', 'S4']
+
     # ---------------- editing an already-saved job: removing a line gives its stock back at the NEXT save, not instantly ----------------
     page.click('#salesBody tr:has-text("ขายสวิตช์")'); page.click('#prjViewEditBtn')
     page.click(f"{R(2,8)} button"); page.wait_for_timeout(150)                                                       # line 2 (RB4011) removed
